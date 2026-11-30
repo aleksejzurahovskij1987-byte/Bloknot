@@ -1,0 +1,2715 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0F172A" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Блокнот" />
+  <title>Мультиблокнот — Офлайн-Органайзер</title>
+  <link id="dynamic-favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230F172A'/%3E%3Crect x='14' y='12' width='36' height='40' rx='6' fill='%231E40AF' stroke='%23FBBF24' stroke-width='3'/%3E%3Cpath d='M23 24H41M23 33H41M23 42H33' stroke='%23FFFFFF' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link id="dynamic-apple-icon" rel="apple-touch-icon" />
+  <link id="dynamic-manifest" rel="manifest" />
+  <style id="app-main-style">
+
+    /* ПОВНІСТЮ АВТОНОМНІ СТИЛІ (0 ЗОВНІШНІХ ЗАЛЕЖНОСТЕЙ — ПРАЦЮЄ В РЕЖИМІ «В ЛІТАКУ») */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      font-size: 16.5px;
+      background-color: #F1F5F9;
+      color: #0F172A;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      background-color: #F1F5F9 !important;
+      color: #0F172A;
+      padding-bottom: calc(6.5rem + env(safe-area-inset-bottom, 0px));
+      line-height: 1.45;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .hidden { display: none !important; }
+    .flex { display: flex; }
+    .grid { display: grid; }
+    .flex-1 { flex: 1 1 0%; }
+    .min-w-0 { min-width: 0; }
+    .items-center { align-items: center; }
+    .items-start { align-items: flex-start; }
+    .justify-between { justify-content: space-between; }
+    .gap-2 { gap: 0.5rem; }
+    .gap-2\.5 { gap: 0.625rem; }
+    .gap-3 { gap: 0.75rem; }
+    .grid-cols-1 { grid-template-columns: repeat(1, minmax(0, 1fr)); }
+
+    @media (min-width: 640px) {
+      .sm\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    /* Офлайн-індикатор */
+    .offline-banner {
+      background-color: #065F46;
+      color: #FFFFFF;
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-align: center;
+      padding: calc(0.35rem + env(safe-area-inset-top, 0px)) 0.75rem 0.35rem;
+    }
+
+    /* Закріплена верхня панель */
+    .sticky-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background-color: rgba(255, 255, 255, 0.98);
+      border-bottom: 2px solid #CBD5E1;
+      box-shadow: 0 4px 10px -2px rgba(15, 23, 42, 0.12);
+      padding-top: env(safe-area-inset-top, 0px);
+    }
+
+    .container {
+      max-width: 48rem;
+      margin-left: auto;
+      margin-right: auto;
+      padding-left: 0.75rem;
+      padding-right: 0.75rem;
+    }
+
+    .header-inner {
+      padding-top: 0.55rem;
+      padding-bottom: 0.55rem;
+    }
+
+    /* Рядок перемикача проєктів */
+    .project-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.45rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .project-select-wrap {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .project-select {
+      width: 100%;
+      font-size: 1rem;
+      font-weight: 900;
+      color: #0F172A;
+      background-color: #F1F5F9;
+      border: 2px solid #CBD5E1;
+      border-radius: 0.75rem;
+      padding: 0.48rem 0.65rem;
+      font-family: inherit;
+      cursor: pointer;
+      text-overflow: ellipsis;
+    }
+    .project-select:focus {
+      outline: none;
+      border-color: #0F172A;
+      background-color: #FFFFFF;
+    }
+
+    .progress-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-bottom: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .progress-text {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #475569;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .btn-header {
+      background-color: #0F172A;
+      color: #FFFFFF;
+      font-weight: 800;
+      font-size: 0.8rem;
+      padding: 0.48rem 0.68rem;
+      border-radius: 0.68rem;
+      border: none;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      font-family: inherit;
+      box-shadow: 0 2px 5px rgba(15, 23, 42, 0.2);
+    }
+    .btn-header:active { transform: scale(0.96); }
+    .btn-header-add { background-color: #059669; }
+    .btn-header-icon {
+      background-color: #E2E8F0;
+      color: #0F172A;
+      box-shadow: none;
+      border: 1.5px solid #CBD5E1;
+      padding: 0.46rem 0.58rem;
+    }
+
+    /* Панель вкладок блоків */
+    .tabs-nav {
+      display: flex;
+      gap: 0.42rem;
+      overflow-x: auto;
+      padding-bottom: 0.45rem;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+    .tabs-nav::-webkit-scrollbar { display: none; }
+
+    .filter-tab {
+      flex-shrink: 0;
+      padding: 0.42rem 0.72rem;
+      border-radius: 0.68rem;
+      font-weight: 800;
+      font-size: 0.82rem;
+      border-width: 2px;
+      border-style: solid;
+      cursor: pointer;
+      font-family: inherit;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .tab-all { border-color: #1E293B; background-color: #1E293B; color: #FFFFFF; }
+    .tab-b1  { border-color: #1E40AF; background-color: #EFF6FF; color: #1E40AF; }
+    .tab-b2  { border-color: #166534; background-color: #F0FDF4; color: #166534; }
+    .tab-b3  { border-color: #9A3412; background-color: #FFF7ED; color: #9A3412; }
+    .tab-b4  { border-color: #6B21A8; background-color: #FAF5FF; color: #6B21A8; }
+    .tab-active {
+      box-shadow: 0 0 0 3px rgba(100, 116, 139, 0.45);
+      transform: scale(1.02);
+    }
+
+    /* Пошук та фільтри статусів */
+    .search-row {
+      display: flex;
+      flex-direction: column;
+      gap: 0.42rem;
+      margin-top: 0.1rem;
+    }
+
+    .search-box {
+      position: relative;
+      flex: 1;
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 0.75rem;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 1.1rem;
+      height: 1.1rem;
+      color: #64748B;
+      pointer-events: none;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 0.48rem 2.2rem 0.48rem 2.3rem;
+      border-radius: 0.72rem;
+      border: 2px solid #CBD5E1;
+      background-color: #F8FAFC;
+      color: #0F172A;
+      font-size: 0.94rem;
+      font-weight: 500;
+      font-family: inherit;
+    }
+    .search-input:focus {
+      outline: none;
+      border-color: #1E293B;
+      background-color: #FFFFFF;
+    }
+
+    .clear-search-btn {
+      position: absolute;
+      right: 0.4rem;
+      top: 50%;
+      transform: translateY(-50%);
+      background: transparent;
+      border: none;
+      color: #64748B;
+      font-weight: 800;
+      font-size: 1rem;
+      padding: 0.25rem 0.5rem;
+      cursor: pointer;
+    }
+
+    .quick-filters {
+      display: flex;
+      gap: 0.38rem;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .quick-filters::-webkit-scrollbar { display: none; }
+
+    .qfilter-btn {
+      flex-shrink: 0;
+      padding: 0.36rem 0.65rem;
+      border-radius: 0.62rem;
+      border: 1.5px solid #CBD5E1;
+      background-color: #F8FAFC;
+      color: #334155;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .qfilter-btn.active {
+      background-color: #0F172A;
+      border-color: #0F172A;
+      color: #FFFFFF;
+    }
+
+    /* Основні секції блоків */
+    #app-container {
+      padding-top: 0.9rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    .block-section {
+      border-radius: 1.3rem;
+      border-width: 3px;
+      border-style: solid;
+      overflow: hidden;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+    }
+
+    .block-header {
+      color: #FFFFFF;
+      padding: 0.9rem 1rem;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    .block-badge {
+      display: inline-block;
+      background-color: rgba(255, 255, 255, 0.22);
+      color: #FFFFFF;
+      font-size: 0.74rem;
+      font-weight: 900;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      padding: 0.2rem 0.55rem;
+      border-radius: 0.45rem;
+      margin-bottom: 0.3rem;
+    }
+
+    .block-title {
+      font-size: 1.15rem;
+      font-weight: 900;
+      line-height: 1.25;
+    }
+
+    .block-subtitle {
+      font-size: 0.85rem;
+      color: rgba(255, 255, 255, 0.92);
+      font-weight: 600;
+      margin-top: 0.2rem;
+    }
+
+    .btn-block-edit {
+      background-color: rgba(255, 255, 255, 0.2);
+      color: #FFFFFF;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      border-radius: 0.55rem;
+      padding: 0.35rem 0.55rem;
+      font-size: 0.8rem;
+      font-weight: 800;
+      cursor: pointer;
+      flex-shrink: 0;
+      font-family: inherit;
+    }
+
+    .block-body {
+      padding: 0.75rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+    }
+
+    /* Кольорові теми 4 блоків */
+    .theme-b1-sec { border-color: #1E40AF; background-color: #EFF6FF; }
+    .theme-b1-hdr { background-color: #1E40AF; }
+    .theme-b1-crd { border-color: #93C5FD; }
+    .theme-b1-num { background-color: #1E40AF; }
+    .theme-b1-tim { background-color: #DBEAFE; color: #172554; border-color: #93C5FD; }
+    .theme-b1-btn { background-color: #1E40AF; color: #FFFFFF; }
+
+    .theme-b2-sec { border-color: #166534; background-color: #F0FDF4; }
+    .theme-b2-hdr { background-color: #166534; }
+    .theme-b2-crd { border-color: #86EFAC; }
+    .theme-b2-num { background-color: #166534; }
+    .theme-b2-tim { background-color: #DCFCE7; color: #052E16; border-color: #86EFAC; }
+    .theme-b2-btn { background-color: #166534; color: #FFFFFF; }
+
+    .theme-b3-sec { border-color: #9A3412; background-color: #FFF7ED; }
+    .theme-b3-hdr { background-color: #9A3412; }
+    .theme-b3-crd { border-color: #FDBA74; }
+    .theme-b3-num { background-color: #9A3412; }
+    .theme-b3-tim { background-color: #FFEDD5; color: #431407; border-color: #FDBA74; }
+    .theme-b3-btn { background-color: #9A3412; color: #FFFFFF; }
+
+    .theme-b4-sec { border-color: #6B21A8; background-color: #FAF5FF; }
+    .theme-b4-hdr { background-color: #6B21A8; }
+    .theme-b4-crd { border-color: #D8B4FE; }
+    .theme-b4-num { background-color: #6B21A8; }
+    .theme-b4-tim { background-color: #F3E8FF; color: #3B0764; border-color: #D8B4FE; }
+    .theme-b4-btn { background-color: #6B21A8; color: #FFFFFF; }
+
+    /* Картка пункту */
+    .item-card {
+      background-color: #FFFFFF;
+      border-radius: 1rem;
+      border-width: 2px;
+      border-style: solid;
+      padding: 0.9rem;
+      box-shadow: 0 2px 5px rgba(15, 23, 42, 0.05);
+    }
+
+    .item-card.status-done { background-color: #F0FDF4; border-color: #059669; }
+    .item-card.status-priority {
+      background-color: #FFFBEB;
+      border-color: #D97706;
+      box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.25);
+    }
+    .item-card.status-waiting { background-color: #EFF6FF; border-color: #2563EB; }
+    .item-card.status-rejected { background-color: #F1F5F9; border-color: #94A3B8; opacity: 0.76; }
+
+    .num-badge {
+      flex-shrink: 0;
+      width: 2.3rem;
+      height: 2.3rem;
+      border-radius: 0.7rem;
+      color: #FFFFFF;
+      font-weight: 900;
+      font-size: 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 0.1rem;
+    }
+    .num-badge.badge-done { background-color: #059669 !important; }
+    .num-badge.badge-priority { background-color: #D97706 !important; }
+    .num-badge.badge-waiting { background-color: #2563EB !important; }
+    .num-badge.badge-rejected { background-color: #64748B !important; }
+
+    .item-title {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: #0F172A;
+      line-height: 1.3;
+      word-break: break-word;
+    }
+
+    .status-pill {
+      display: inline-block;
+      margin-top: 0.28rem;
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      padding: 0.14rem 0.48rem;
+      border-radius: 0.42rem;
+      border: 1px solid transparent;
+    }
+    .pill-done { background-color: #D1FAE5; color: #064E3B; border-color: #34D399; }
+    .pill-priority { background-color: #FEF3C7; color: #78350F; border-color: #FBBF24; }
+    .pill-waiting { background-color: #DBEAFE; color: #1E3A8A; border-color: #60A5FA; }
+    .pill-rejected { background-color: #E2E8F0; color: #334155; border-color: #94A3B8; }
+
+    .address-box {
+      margin-top: 0.65rem;
+      display: flex;
+      align-items: flex-start;
+      gap: 0.5rem;
+      font-size: 0.94rem;
+      font-weight: 700;
+      color: #0F172A;
+      background-color: #F1F5F9;
+      padding: 0.58rem 0.78rem;
+      border-radius: 0.7rem;
+      border: 1px solid #CBD5E1;
+    }
+
+    .travel-box {
+      margin-top: 0.58rem;
+      padding: 0.58rem 0.78rem;
+      border-radius: 0.7rem;
+      border-width: 1px;
+      border-style: solid;
+      font-size: 0.9rem;
+      font-weight: 600;
+      line-height: 1.45;
+    }
+
+    .note-box {
+      margin-top: 0.58rem;
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: #78350F;
+      background-color: #FFFBEB;
+      border: 1px solid #FCD34D;
+      padding: 0.5rem 0.7rem;
+      border-radius: 0.7rem;
+    }
+
+    /* Особиста нотатка користувача */
+    .user-note-wrap { margin-top: 0.65rem; }
+    .user-note-textarea {
+      width: 100%;
+      min-height: 68px;
+      padding: 0.58rem 0.72rem;
+      border-radius: 0.7rem;
+      border: 1.5px solid #94A3B8;
+      background-color: #FFFDF5;
+      color: #0F172A;
+      font-size: 0.9rem;
+      font-weight: 500;
+      font-family: inherit;
+      resize: vertical;
+    }
+    .user-note-textarea:focus {
+      outline: none;
+      border-color: #0F172A;
+      background-color: #FFFFFF;
+    }
+    .user-note-preview {
+      background-color: #FEFCE8;
+      border: 1.5px solid #FDE047;
+      border-radius: 0.7rem;
+      padding: 0.52rem 0.72rem;
+      font-size: 0.88rem;
+      color: #422006;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    /* Кнопки дій */
+    .actions-stack {
+      margin-top: 0.75rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .action-btn {
+      min-height: 48px;
+      font-weight: 800;
+      font-size: 0.92rem;
+      padding: 0.65rem 0.9rem;
+      border-radius: 0.72rem;
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      border: none;
+      cursor: pointer;
+      font-family: inherit;
+      box-shadow: 0 2px 5px rgba(15, 23, 42, 0.12);
+    }
+    .action-btn:active { transform: scale(0.99); }
+
+    .btn-call { background-color: #059669; color: #FFFFFF; }
+    .btn-link { justify-content: space-between; text-align: left; }
+    .btn-maps { background-color: #0369A1; color: #FFFFFF; }
+    .btn-copy {
+      background-color: #E2E8F0;
+      color: #0F172A;
+      border: 2px solid #CBD5E1;
+      box-shadow: none;
+    }
+    .btn-danger {
+      background-color: #DC2626;
+      color: #FFFFFF;
+    }
+
+    /* Нижня панель картки */
+    .card-footer {
+      margin-top: 0.75rem;
+      padding-top: 0.7rem;
+      border-top: 1px solid #E2E8F0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+    }
+
+    .status-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.4rem;
+    }
+    @media (min-width: 520px) {
+      .status-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+
+    .status-btn {
+      min-height: 40px;
+      padding: 0.38rem 0.4rem;
+      border-radius: 0.62rem;
+      border: 1.5px solid #CBD5E1;
+      background-color: #F8FAFC;
+      color: #334155;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.25rem;
+    }
+    .status-btn:active { transform: scale(0.97); }
+    .status-btn.act-priority { background-color: #FEF3C7; border-color: #D97706; color: #78350F; }
+    .status-btn.act-waiting  { background-color: #DBEAFE; border-color: #2563EB; color: #1E3A8A; }
+    .status-btn.act-done     { background-color: #D1FAE5; border-color: #059669; color: #064E3B; }
+    .status-btn.act-rejected { background-color: #E2E8F0; border-color: #475569; color: #0F172A; }
+
+    .footer-tools {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .btn-mini {
+      background: transparent;
+      border: 1.5px solid #CBD5E1;
+      color: #334155;
+      font-weight: 700;
+      font-size: 0.8rem;
+      padding: 0.4rem 0.62rem;
+      border-radius: 0.58rem;
+      cursor: pointer;
+      font-family: inherit;
+      text-align: center;
+    }
+    .btn-mini-note { flex: 1; border-style: dashed; border-color: #94A3B8; }
+    .btn-mini-delete { background-color: #FEE2E2; border-color: #FCA5A5; color: #991B1B; }
+
+    .btn-block-add-empty {
+      width: 100%;
+      padding: 0.75rem;
+      border-radius: 0.85rem;
+      border: 2px dashed #94A3B8;
+      background-color: rgba(255, 255, 255, 0.7);
+      color: #334155;
+      font-weight: 800;
+      font-size: 0.9rem;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    /* Пустий стан */
+    .empty-card {
+      background-color: #FFFFFF;
+      border-radius: 1rem;
+      border: 2px solid #CBD5E1;
+      padding: 1.5rem;
+      text-align: center;
+      margin-top: 1.25rem;
+    }
+
+    /* Кнопка Наверх */
+    .btn-top {
+      position: fixed;
+      bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+      right: 1rem;
+      z-index: 30;
+      background-color: #0F172A;
+      color: #FFFFFF;
+      font-weight: 800;
+      font-size: 0.88rem;
+      padding: 0.68rem 0.9rem;
+      border-radius: 1rem;
+      border: 1px solid #334155;
+      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.3);
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    /* Модальні вікна */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background-color: rgba(15, 23, 42, 0.78);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 0.6rem;
+    }
+    @media (min-width: 640px) {
+      .modal-backdrop { align-items: center; }
+    }
+
+    .modal-dialog {
+      background-color: #FFFFFF;
+      width: 100%;
+      max-width: 36rem;
+      border-radius: 1.25rem;
+      border: 2px solid #1E293B;
+      overflow: hidden;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.35);
+    }
+
+    .modal-head {
+      background-color: #0F172A;
+      color: #FFFFFF;
+      padding: 0.85rem 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-close {
+      background: #1E293B;
+      color: #FFFFFF;
+      border: none;
+      width: 2.15rem;
+      height: 2.15rem;
+      border-radius: 0.58rem;
+      font-weight: 800;
+      cursor: pointer;
+      font-size: 1rem;
+    }
+
+    .modal-tabs {
+      display: flex;
+      background-color: #E2E8F0;
+      padding: 0.32rem;
+      gap: 0.32rem;
+    }
+    .modal-tab-btn {
+      flex: 1;
+      padding: 0.48rem;
+      border: none;
+      border-radius: 0.62rem;
+      font-weight: 800;
+      font-size: 0.84rem;
+      background: transparent;
+      color: #334155;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .modal-tab-btn.active {
+      background-color: #FFFFFF;
+      color: #0F172A;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.12);
+    }
+
+    .modal-body {
+      padding: 1rem;
+      max-height: 78vh;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 0.8rem;
+    }
+
+    .checklist-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      padding: 0.55rem 0.7rem;
+      background-color: #F8FAFC;
+      border: 1.5px solid #CBD5E1;
+      border-radius: 0.68rem;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+    .checklist-item label {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      flex: 1;
+      cursor: pointer;
+    }
+    .checklist-item input {
+      width: 1.2rem;
+      height: 1.2rem;
+      accent-color: #059669;
+      flex-shrink: 0;
+    }
+
+    .project-list-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      padding: 0.7rem 0.8rem;
+      border-radius: 0.8rem;
+      border: 2px solid #CBD5E1;
+      background-color: #F8FAFC;
+    }
+    .project-list-card.is-current {
+      border-color: #1E40AF;
+      background-color: #EFF6FF;
+    }
+    .project-list-card.is-archived {
+      opacity: 0.7;
+      background-color: #F1F5F9;
+    }
+
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(1, minmax(0, 1fr));
+      gap: 0.45rem;
+    }
+    @media (min-width: 480px) {
+      .preset-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    .preset-btn {
+      padding: 0.65rem 0.75rem;
+      border-radius: 0.75rem;
+      border: 2px solid #CBD5E1;
+      background-color: #FFFFFF;
+      text-align: left;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .preset-btn.selected {
+      border-color: #059669;
+      background-color: #ECFDF5;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: #334155;
+      margin-bottom: 0.28rem;
+    }
+    .form-field {
+      width: 100%;
+      padding: 0.54rem 0.75rem;
+      border-radius: 0.68rem;
+      border: 2px solid #CBD5E1;
+      background-color: #F8FAFC;
+      color: #0F172A;
+      font-size: 0.94rem;
+      font-family: inherit;
+    }
+    .form-field:focus {
+      outline: none;
+      border-color: #0F172A;
+      background-color: #FFFFFF;
+    }
+
+    .info-box {
+      background-color: #EFF6FF;
+      border: 1.5px solid #93C5FD;
+      border-radius: 0.75rem;
+      padding: 0.75rem;
+      font-size: 0.88rem;
+      color: #1E293B;
+      line-height: 1.48;
+    }
+
+    /* Спливаюче сповіщення */
+    .toast-box {
+      position: fixed;
+      bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 60;
+      background-color: #0F172A;
+      color: #FFFFFF;
+      font-weight: 700;
+      font-size: 0.9rem;
+      padding: 0.68rem 1.15rem;
+      border-radius: 1rem;
+      border: 2px solid #34D399;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+      max-width: 92vw;
+      text-align: center;
+    }
+
+    svg {
+      width: 1.15rem;
+      height: 1.15rem;
+      flex-shrink: 0;
+    }
+  
+  </style>
+</head>
+<body>
+
+
+  <!-- ОФЛАЙН-ІНДИКАТОР -->
+  <div id="offline-banner" class="offline-banner hidden">
+    ✈️ Режим офлайн: усі блокноти, контакти, нотатки, статуси та дзвінки працюють автономно
+  </div>
+
+  <!-- ЗАКРІПЛЕНА ВЕРХНЯ ПАНЕЛЬ -->
+  <header class="sticky-header">
+    <div class="container header-inner">
+      <!-- Перемикач проєктів -->
+      <div class="project-bar">
+        <div class="project-select-wrap">
+          <select id="project-selector" class="project-select" onchange="switchProject(this.value)" aria-label="Обрати блокнот"></select>
+        </div>
+        <button type="button" onclick="openProjectsModal()" class="btn-header" title="Керування блокнотами">
+          <span>📁 Проєкти</span>
+        </button>
+      </div>
+
+      <!-- Лічильник і головні кнопки -->
+      <div class="progress-row">
+        <p id="progress-counter" class="progress-text">Опрацьовано: 0 із 35</p>
+        <div class="header-actions">
+          <button type="button" onclick="openHelperModal('template')" class="btn-header">
+            <span>📋 Пам’ятка</span>
+          </button>
+          <button type="button" onclick="openItemModal(null)" class="btn-header btn-header-add">
+            <span>+ Запис</span>
+          </button>
+          <button type="button" onclick="openSettingsModal('backup')" class="btn-header btn-header-icon" title="Бекап та iPhone" aria-label="Бекап та iPhone">
+            <span>💾</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Вкладки 4 кольорових блоків поточного проєкту -->
+      <nav id="tabs-nav" aria-label="Навігація по блоках" class="tabs-nav"></nav>
+
+      <!-- Пошук і швидкі фільтри статусів -->
+      <div class="search-row">
+        <div class="search-box">
+          <svg class="search-icon" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"></path>
+          </svg>
+          <input id="search-input" type="text" oninput="handleSearch(this.value)" placeholder="Пошук у цьому блокноті..." class="search-input">
+          <button id="clear-search-btn" type="button" onclick="clearSearch()" class="clear-search-btn hidden" aria-label="Очистити пошук">✕</button>
+        </div>
+
+        <div class="quick-filters">
+          <button type="button" data-sfilter="all" onclick="setStatusFilter('all')" class="qfilter-btn active">Усі</button>
+          <button type="button" data-sfilter="todo" onclick="setStatusFilter('todo')" class="qfilter-btn">⬜ Нові</button>
+          <button type="button" data-sfilter="priority" onclick="setStatusFilter('priority')" class="qfilter-btn">⭐ Пріоритет</button>
+          <button type="button" data-sfilter="waiting" onclick="setStatusFilter('waiting')" class="qfilter-btn">⏳ Чекаю</button>
+          <button type="button" data-sfilter="notes" onclick="setStatusFilter('notes')" class="qfilter-btn">📝 З нотатками</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ОСНОВНИЙ КОНТЕЙНЕР -->
+  <main id="app-container" class="container"></main>
+
+  <!-- ПУСТИЙ СТАН -->
+  <div id="empty-state" class="container hidden">
+    <div class="empty-card">
+      <p style="font-size:1.1rem; font-weight:800; margin-bottom:0.4rem;">Записів не знайдено</p>
+      <p style="color:#475569; margin-bottom:1rem; font-size:0.9rem;">Зміни фільтр, пошуковий запит або додай новий запис у цей блокнот.</p>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <button type="button" onclick="resetAllFilters()" class="action-btn btn-copy">Скинути фільтри</button>
+        <button type="button" onclick="openItemModal(null)" class="action-btn btn-call">+ Додати запис</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- КНОПКА НАВЕРХ -->
+  <button type="button" onclick="window.scrollTo({ top: 0, behavior: 'smooth' })" aria-label="Наверх" class="btn-top">
+    ↑ Наверх
+  </button>
+
+  <!-- МОДАЛЬНЕ ВІКНО 1: МЕНЕДЖЕР ПРОЄКТІВ (БЛОКНОТІВ) -->
+  <div id="projects-modal" class="modal-backdrop hidden" onclick="if(event.target === this) closeModal('projects-modal')">
+    <div class="modal-dialog">
+      <div class="modal-head">
+        <h2 style="font-size:1.05rem; font-weight:800;">📁 Мої проєкти (Блокноти)</h2>
+        <button type="button" onclick="closeModal('projects-modal')" class="modal-close">✕</button>
+      </div>
+      <div class="modal-tabs">
+        <button id="ptab-list" type="button" onclick="switchProjectsTab('list')" class="modal-tab-btn active">Список блокнотів</button>
+        <button id="ptab-new" type="button" onclick="switchProjectsTab('new')" class="modal-tab-btn">+ Новий блокнот</button>
+      </div>
+
+      <!-- Список існуючих проєктів -->
+      <div id="ppanel-list" class="modal-body">
+        <div id="projects-list-container" style="display:flex; flex-direction:column; gap:0.55rem;"></div>
+        <button type="button" onclick="switchProjectsTab('new')" class="action-btn btn-call">+ Створити новий блокнот</button>
+      </div>
+
+      <!-- Створення нового проєкту -->
+      <form id="ppanel-new" onsubmit="handleCreateProject(event)" class="modal-body hidden">
+        <div>
+          <label for="new-proj-name" class="form-label">Назва нового блокнота *</label>
+          <input id="new-proj-name" type="text" required="" placeholder="Наприклад: Авто (ТО і запчастини) або Служба" class="form-field">
+        </div>
+        <div>
+          <label class="form-label">Обери готовий шаблон (категорії можна змінити пізніше):</label>
+          <div id="preset-grid" class="preset-grid"></div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <button type="submit" class="action-btn btn-call">Створити блокнот</button>
+          <button type="button" onclick="switchProjectsTab('list')" class="action-btn btn-copy">Назад</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- МОДАЛЬНЕ ВІКНО 2: ДОДАТИ / РЕДАГУВАТИ ЗАПИС -->
+  <div id="item-modal" class="modal-backdrop hidden" onclick="if(event.target === this) closeModal('item-modal')">
+    <div class="modal-dialog">
+      <div class="modal-head">
+        <h2 id="item-modal-title" style="font-size:1.05rem; font-weight:800;">➕ Новий запис</h2>
+        <button type="button" onclick="closeModal('item-modal')" class="modal-close">✕</button>
+      </div>
+      <form onsubmit="handleSaveItem(event)" class="modal-body">
+        <input id="edit-item-id" type="hidden" value="">
+        <div>
+          <label for="item-block" class="form-label">Блок (кольорова категорія):</label>
+          <select id="item-block" class="form-field"></select>
+        </div>
+        <div>
+          <label for="item-title" class="form-label">Назва / Заголовок *</label>
+          <input id="item-title" type="text" required="" placeholder="Наприклад: СТО на Оболоні (Олександр)" class="form-field">
+        </div>
+        <div>
+          <label for="item-phones" class="form-label">Телефони (можна кілька через кому)</label>
+          <input id="item-phones" type="text" placeholder="097 123 45 67, 050 987 65 43" class="form-field">
+        </div>
+        <div>
+          <label for="item-address" class="form-label">Адреса (автоматично додасть кнопку Google Maps)</label>
+          <input id="item-address" type="text" placeholder="м. Київ, вул. ..." class="form-field">
+        </div>
+        <div>
+          <label for="item-travel" class="form-label">Коротка інформація / Доїзд / Деталі</label>
+          <input id="item-travel" type="text" placeholder="Наприклад: ~15 хв від Оболоні, працює з 9:00" class="form-field">
+        </div>
+        <div>
+          <label for="item-link-url" class="form-label">Посилання (сайт / Telegram / оголошення)</label>
+          <input id="item-link-url" type="url" placeholder="https://..." class="form-field">
+        </div>
+        <div>
+          <label for="item-link-label" class="form-label">Підпис для посилання (необов’язково)</label>
+          <input id="item-link-label" type="text" placeholder="Відкрити сайт / прайс" class="form-field">
+        </div>
+        <div>
+          <label for="item-note" class="form-label">Особиста нотатка</label>
+          <textarea id="item-note" rows="2" placeholder="Ціни, домовленості, деталі..." class="form-field"></textarea>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <button type="submit" class="action-btn btn-call">Зберегти запис</button>
+          <button type="button" onclick="closeModal('item-modal')" class="action-btn btn-copy">Скасувати</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- МОДАЛЬНЕ ВІКНО 3: РЕДАГУВАТИ НАЗВУ БЛОКУ -->
+  <div id="block-modal" class="modal-backdrop hidden" onclick="if(event.target === this) closeModal('block-modal')">
+    <div class="modal-dialog">
+      <div class="modal-head">
+        <h2 style="font-size:1.05rem; font-weight:800;">✏️ Налаштування блоку</h2>
+        <button type="button" onclick="closeModal('block-modal')" class="modal-close">✕</button>
+      </div>
+      <form onsubmit="handleSaveBlockMeta(event)" class="modal-body">
+        <input id="edit-block-id" type="hidden" value="">
+        <div>
+          <label for="edit-block-tab" class="form-label">Коротка назва на вкладці зверху *</label>
+          <input id="edit-block-tab" type="text" required="" class="form-field">
+        </div>
+        <div>
+          <label for="edit-block-title" class="form-label">Повний заголовок блоку *</label>
+          <input id="edit-block-title" type="text" required="" class="form-field">
+        </div>
+        <div>
+          <label for="edit-block-subtitle" class="form-label">Підзаголовок / опис</label>
+          <input id="edit-block-subtitle" type="text" class="form-field">
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <button type="submit" class="action-btn btn-call">Зберегти</button>
+          <button type="button" onclick="closeModal('block-modal')" class="action-btn btn-copy">Скасувати</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- МОДАЛЬНЕ ВІКНО 4: ПАМ'ЯТКА (ШАБЛОН + ЧЕКЛІСТ ПРОЄКТУ) -->
+  <div id="helper-modal" class="modal-backdrop hidden" onclick="if(event.target === this) closeModal('helper-modal')">
+    <div class="modal-dialog">
+      <div class="modal-head">
+        <h2 style="font-size:1.05rem; font-weight:800;">📋 Пам’ятка проєкту</h2>
+        <button type="button" onclick="closeModal('helper-modal')" class="modal-close">✕</button>
+      </div>
+      <div class="modal-tabs">
+        <button id="htab-template" type="button" onclick="switchHelperTab('template')" class="modal-tab-btn active">Текст / Шаблон</button>
+        <button id="htab-docs" type="button" onclick="switchHelperTab('docs')" class="modal-tab-btn">Чекліст</button>
+      </div>
+
+      <div id="hpanel-template" class="modal-body">
+        <p style="font-size:0.86rem; color:#475569; font-weight:500;">
+          Текст зберігається окремо для кожного блокнота (можна редагувати прямо тут — наприклад, шаблон відгуку, VIN авто чи реквізити).
+        </p>
+        <textarea id="project-template-textarea" rows="7" oninput="saveProjectTemplate(this.value)" placeholder="Введи текст для швидкого копіювання..." class="form-field"></textarea>
+        <div>
+          <label for="user-phone-input" class="form-label">Твій телефон (додається в кінець при копіюванні, якщо заповнено):</label>
+          <input id="user-phone-input" type="tel" oninput="saveUserPhone(this.value)" placeholder="Наприклад: 099 123 45 67" class="form-field">
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <button type="button" onclick="copyProjectTemplate()" class="action-btn theme-b1-btn">📋 Скопіювати текст</button>
+          <button type="button" onclick="closeModal('helper-modal')" class="action-btn btn-copy">Закрити</button>
+        </div>
+      </div>
+
+      <div id="hpanel-docs" class="modal-body hidden">
+        <div id="docs-checklist" style="display:flex; flex-direction:column; gap:0.45rem;"></div>
+        <form onsubmit="handleAddChecklistItem(event)" style="display:flex; gap:0.4rem;">
+          <input id="new-check-input" type="text" placeholder="Додати пункт у чекліст..." class="form-field">
+          <button type="submit" class="btn-header btn-header-add" style="padding:0 0.9rem;">+</button>
+        </form>
+        <button type="button" onclick="closeModal('helper-modal')" class="action-btn btn-copy">Закрити</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- МОДАЛЬНЕ ВІКНО 5: БЕКАП ТА ВСТАНОВЛЕННЯ НА IPHONE (РЕЖИМ «В ЛІТАКУ») -->
+  <div id="settings-modal" class="modal-backdrop hidden" onclick="if(event.target === this) closeModal('settings-modal')">
+    <div class="modal-dialog">
+      <div class="modal-head">
+        <h2 style="font-size:1.05rem; font-weight:800;">💾 Бекап та Офлайн на iPhone</h2>
+        <button type="button" onclick="closeModal('settings-modal')" class="modal-close">✕</button>
+      </div>
+      <div class="modal-tabs">
+        <button id="stab-backup" type="button" onclick="switchSettingsTab('backup')" class="modal-tab-btn">💾 Бекап даних</button>
+        <button id="stab-iphone" type="button" onclick="switchSettingsTab('iphone')" class="modal-tab-btn active">✈️ На екран iPhone</button>
+      </div>
+
+      <!-- Вкладка Бекап -->
+      <div id="spanel-backup" class="modal-body hidden">
+        <p style="font-size:0.88rem; color:#475569; font-weight:500;">
+          Зберігає <strong>усі блокноти</strong>, контакти, статуси, нотатки та чеклісти в один файл.
+        </p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <button type="button" onclick="downloadBackupFile()" class="action-btn theme-b1-btn">⬇️ Скачати бекап (.json)</button>
+          <button type="button" onclick="copyBackupCode()" class="action-btn btn-copy">📋 Скопіювати код</button>
+        </div>
+        <div style="border-top:1px solid #E2E8F0; padding-top:0.75rem;">
+          <label for="restore-input" class="form-label">Відновити з коду або файлу:</label>
+          <textarea id="restore-input" rows="3" placeholder="Встав код резервної копії..." class="form-field"></textarea>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2" style="margin-top:0.5rem;">
+            <button type="button" onclick="restoreFromText()" class="action-btn btn-call">Відновити з коду</button>
+            <label class="action-btn btn-copy" style="cursor:pointer;">
+              <span>📂 Завантажити файл</span>
+              <input type="file" accept=".json,application/json" onchange="restoreFromFile(event)" class="hidden">
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Вкладка Встановлення на iPhone -->
+      <div id="spanel-iphone" class="modal-body">
+        <div class="info-box">
+          <strong>Щоб поставити іконку на робочий стіл iPhone (і працювати в режимі «В літаку»):</strong><br>
+          Тобі потрібні <strong>2 файли</strong> — сам блокнот (<code>index.html</code>) та файл офлайн-кешу (<code>sw.js</code>). Скачай обидва кнопками нижче.
+        </div>
+
+        <div class="grid grid-cols-1 gap-2">
+          <button type="button" onclick="downloadIndexHtmlFile()" class="action-btn theme-b1-btn">
+            ⬇️ 1. Скачати сам додаток (index.html)
+          </button>
+          <button type="button" onclick="downloadServiceWorkerFile()" class="action-btn btn-call">
+            ⬇️ 2. Скачати файл офлайн-кешу (sw.js)
+          </button>
+          <a href="https://github.com/" target="_blank" rel="noopener noreferrer" class="action-btn" style="background-color:#0F172A; color:#FFFFFF;">
+            🌐 3. Відкрити GitHub (github.com) ↗
+          </a>
+        </div>
+
+        <div style="font-size:0.86rem; color:#1E293B; line-height:1.5; display:flex; flex-direction:column; gap:0.35rem;">
+          <div><strong>Де знайти скачане:</strong> додаток «Файли» → «На моєму iPhone» → папка «Chrome» (або папка, яку ти обрав).</div>
+          <div><strong>Далі:</strong> натисни кнопку вище, щоб відкрити <a href="https://github.com/" target="_blank" rel="noopener noreferrer" style="color:#1E40AF; font-weight:800;">github.com</a> → завантаж туди ці 2 файли → увімкни Pages → відкрий своє посилання в <strong>Safari</strong> → <strong>Поділитися (⬆️)</strong> → <strong>«На початковий екран»</strong>.</div>
+        </div>
+        <p id="sw-status-text" style="font-size:0.82rem; font-weight:700; color:#475569; text-align:center;">ℹ️ Відкрито локально. Скачай обидва файли та завантаж на GitHub.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- СПЛИВАЮЧЕ ПОВІДОМЛЕННЯ -->
+  <div id="toast-notification" class="toast-box hidden"></div>
+
+  
+
+
+  <script id="app-main-script">
+
+    /* =========================================================================
+       1. БАЗОВІ ДАНІ ПРОЄКТУ №1 («ПЕРЕВЕДЕННЯ З В/Ч А0799») ТА ПРЕСЕТИ
+       ========================================================================= */
+    const DEFAULT_TRANSFER_TEMPLATE =
+      'Доброго дня. Я діючий військовослужбовець (солдат), маю бойовий досвід з 2014 року (зокрема Покровський напрямок). За висновком ВЛК — придатний до служби у військових частинах забезпечення. Шукаю переведення на солдатську тилову, технічну, ремонтну, охоронну або інструкторську посаду в Києві чи Київській області (крім водія). Маю практичний досвід у ремонті та діагностиці автомобілів, електриці, сантехніці та технічному обслуговуванні. Командування моєї частини готове погодити переведення, потрібне відношення найближчим часом. Готовий оперативно приїхати на співбесіду.';
+
+    function createDefaultTransferProject() {
+      return {
+        id: 'proj_transfer_a0799',
+        name: 'Переведення (в/ч А0799)',
+        archived: false,
+        template: DEFAULT_TRANSFER_TEMPLATE,
+        checklist: [
+          { id: 'doc_vk', label: 'Військовий квиток (оригінал + копія)', checked: false },
+          { id: 'doc_vlk', label: 'Висновок ВЛК (постанова про придатність до ч/з)', checked: false },
+          { id: 'doc_ubd', label: 'Посвідчення УБД (якщо є)', checked: false },
+          { id: 'doc_id', label: 'Паспорт та ІПН (копії / Дія)', checked: false },
+          { id: 'doc_unit', label: 'Точні реквізити поточної частини (в/ч А0799)', checked: false },
+          { id: 'doc_pen', label: 'Блокнот і ручка (записати ПІБ та номер кадровика)', checked: false }
+        ],
+        blocks: [
+          {
+            id: 'block1',
+            themeClass: 'b1',
+            badge: '🟦 БЛОК 1 (СИНІЙ)',
+            tabLabel: '🟦 Оголошення',
+            title: 'Діючі посилання на оголошення',
+            subtitle: 'Від найшвидшого доїзду від/до м. Оболонь без мостів → далі',
+            items: [
+              {
+                id: 'b1_1',
+                title: 'ОПБр ім. Б. Хмельницького (в/ч А0222) — Лук’янівка / Шулявка',
+                travel: '~15–25 хв машиною по Бандери → Теліги без мостів [орієнтовно]',
+                links: [
+                  { label: 'Офіційний сайт (форма переведення)', url: 'https://opbr.army/' },
+                  { label: 'Вакансії на Lobby X', url: 'https://opbr.lobbyx.army/' }
+                ],
+                phones: [
+                  { display: '050 562 02 22', tel: '+380505620222' },
+                  { display: '073 173 02 22', tel: '+380731730222' }
+                ]
+              },
+              {
+                id: 'b1_2',
+                title: '101-ша ОБрО Генштабу ЗСУ (в/ч А0139) — Шулявка',
+                travel: '~18–28 хв машиною через Теліги → Довженка [орієнтовно]',
+                links: [
+                  { label: 'Оголошення на Work.ua', url: 'https://www.work.ua/jobs/by-company/2937328/' },
+                  { label: 'Офіційний сайт', url: 'https://www.101obro.army/' }
+                ],
+                phones: [
+                  { display: '096 009 01 39', tel: '+380960090139' },
+                  { display: '093 110 98 23', tel: '+380931109823' }
+                ]
+              },
+              {
+                id: 'b1_3',
+                title: 'ВІТІ ім. Героїв Крут — Печерськ',
+                travel: '~20–35 хв машиною по Набережному шосе або ~25–30 хв на метро [орієнтовно]',
+                links: [
+                  { label: 'Вакансії на Lobby X (електрик, механік, моторист, зв’язок)', url: 'https://lobbyx.army/brigades/Viiskovyi-instytut-telekomunikatsii-ta-informatyzatsii/' }
+                ],
+                phones: []
+              },
+              {
+                id: 'b1_4',
+                title: '112-та окрема бригада ТрО — Київ (рекрутинг у центрі, підрозділи по місту)',
+                travel: '~18–25 хв прямою синьою гілкою метро до центру або ~25–40 хв машиною [орієнтовно]',
+                links: [
+                  { label: 'Вакансії на Lobby X', url: 'https://112obrtro.lobbyx.army/' },
+                  { label: 'Територія рекрутингу', url: 'https://terytoria.org.ua/liga-bpla-ta-reb/112-obr/' }
+                ],
+                phones: [
+                  { display: '(044) 235-07-00', tel: '+380442350700' },
+                  { display: '0 800 505 163', tel: '0800505163' }
+                ]
+              },
+              {
+                id: 'b1_5',
+                title: '241-ша окрема бригада ТрО — Київ (Правий берег)',
+                travel: '~25–40 хв залежно від конкретного підрозділу на Правому березі [орієнтовно]',
+                links: [
+                  { label: 'Вакансії на Lobby X', url: 'https://241obrtro.lobbyx.army/' },
+                  { label: 'Територія рекрутингу', url: 'https://terytoria.org.ua/liga-bpla-ta-reb/241-obr/' }
+                ],
+                phones: [{ display: '073 202 22 41', tel: '+380732022241' }]
+              },
+              {
+                id: 'b1_6',
+                title: 'Національний університет оборони України (НУОУ) — Солом’янка',
+                travel: '~25–45 хв машиною через Теліги → Чоколівський бульвар [орієнтовно]',
+                links: [
+                  { label: 'Усі вакансії на Lobby X', url: 'https://lobbyx.army/brigades/nuou/' },
+                  { label: 'Оголошення на інструктора', url: 'https://lobbyx.army/tor/instruktor-do-natsionalnyy-universytet-oborony-ukrainy/' }
+                ],
+                phones: []
+              },
+              {
+                id: 'b1_7',
+                title: 'ВІКНУ ім. Т. Шевченка — Голосієво',
+                travel: '~30–35 хв без заторів по прямій синій гілці метро (Оболонь → Васильківська) [орієнтовно]',
+                links: [{ label: 'Вакансії на Lobby X', url: 'https://lobbyx.army/brigades/viknu/' }],
+                phones: []
+              },
+              {
+                id: 'b1_8',
+                title: 'Військова частина А2788 — Київ (тилове забезпечення)',
+                travel: 'залежить від об’єкта в Києві, який назвуть по телефону [Припущення / орієнтовно]',
+                links: [{ label: 'Оголошення на Work.ua (набір обмежено придатних)', url: 'https://www.work.ua/jobs/by-company/2619046/' }],
+                phones: []
+              },
+              {
+                id: 'b1_9',
+                title: 'Військова частина А1785 — Київ (тилова охорона)',
+                travel: 'залежить від об’єкта в Києві, який назвуть по телефону [Припущення / орієнтовно]',
+                links: [{ label: 'Оголошення на Work.ua', url: 'https://www.work.ua/jobs/by-company/3751694/' }],
+                phones: []
+              },
+              {
+                id: 'b1_10',
+                title: '40-ва БрТА «Привид Києва» (Повітряні Сили) — м. Васильків',
+                travel: '~50–75 хв машиною (треба перетнути весь Київ з півночі на південь) [орієнтовно]',
+                links: [
+                  { label: 'Оголошення на Work.ua', url: 'https://www.work.ua/jobs/by-company/3769678/' },
+                  { label: 'Вакансії на Lobby X', url: 'https://lobbyx.army/brigades/40brta/' }
+                ],
+                phones: [{ display: '073 114 59 78 (рекрутер)', tel: '+380731145978' }]
+              },
+              {
+                id: 'b1_11',
+                title: 'Військова частина А2682 (Повітряні Сили) — Київська область',
+                travel: '~45–80 хв залежно від напрямку області [Припущення / орієнтовно]',
+                links: [{ label: 'Оголошення на Work.ua (інструктори)', url: 'https://www.work.ua/jobs/by-company/2633485/' }],
+                phones: []
+              },
+              {
+                id: 'b1_12',
+                title: '114-та окрема бригада ТрО — Київська область (переважно Лівобережжя)',
+                travel: 'в останню чергу через область або мости (~50–90 хв) [орієнтовно]',
+                links: [
+                  { label: 'Вакансії на Lobby X', url: 'https://114obrtro.lobbyx.army/' },
+                  { label: 'Територія рекрутингу', url: 'https://terytoria.org.ua/liga-bpla-ta-reb/114-obr/' }
+                ],
+                phones: [{ display: '067 406 75 71', tel: '+380674067571' }]
+              },
+              {
+                id: 'b1_13',
+                title: '635-й окремий зенітний кулеметний батальйон (в/ч А4959) — Київ / область',
+                travel: 'батальйон ППО (Сухопутні війська, ОК «Північ»); контакти через 1-й центр СВ [орієнтовно]',
+                links: [{ label: 'Довідка про 635 ОЗКБ (MilitaryLand)', url: 'https://militaryland.net/ukraine/armed-forces/635th-anti-aircraft-machine-gun-battalion/' }],
+                phones: [{ display: '0 800 503 696 (1-й центр СВ)', tel: '0800503696' }]
+              },
+              {
+                id: 'b1_general',
+                title: 'Загальні живі бази оголошень (оновлюються автоматично)',
+                travel: 'Усі актуальні вакансії по Києву та області з постійним оновленням',
+                links: [
+                  { label: 'army.gov.ua — Вакансії для обмежено придатних', url: 'https://army.gov.ua/vakansii/umovy-chastkova-prydatnist' },
+                  { label: 'Каталог контактів Повітряних Сил ЗСУ («На зв’язку»)', url: 'https://nazviazku.zsu.gov.ua/contacts/povitryani-syly-zbroynykh-syl-ukrayiny-20260220131427' },
+                  { label: 'Work.ua — Механіка та ремонт (Київ)', url: 'https://www.work.ua/jobs-kyiv-industry-armed-forces-%D1%81%D0%BB%D1%8E%D1%81%D0%B0%D1%80-%D1%80%D0%B5%D0%BC%D0%BE%D0%BD%D1%82%D0%BD%D0%B8%D0%BA%2C+%D0%BC%D0%B5%D1%85%D0%B0%D0%BD%D1%96%D0%BA/' },
+                  { label: 'Work.ua — Електрики (Київ)', url: 'https://www.work.ua/jobs-kyiv-industry-armed-forces-%D0%B5%D0%BB%D0%B5%D0%BA%D1%82%D1%80%D0%B8%D0%BA/' },
+                  { label: 'Work.ua — Інструктори (Київ)', url: 'https://www.work.ua/jobs-kyiv-industry-armed-forces-%D1%96%D0%BD%D1%81%D1%82%D1%80%D1%83%D0%BA%D1%82%D0%BE%D1%80/' },
+                  { label: 'Work.ua — Тилова охорона (Київ)', url: 'https://www.work.ua/jobs-kyiv-industry-armed-forces-%D0%BE%D1%85%D0%BE%D1%80%D0%BE%D0%BD%D1%86%D1%96+%282+4%2C+3+3%29/' },
+                  { label: 'Robota.ua — Військові інструктори (Київ)', url: 'https://robota.ua/zapros/ynstruktor-voennyy/kyiv' },
+                  { label: 'Lobby X — Усі вакансії', url: 'https://lobbyx.army/' }
+                ],
+                phones: []
+              }
+            ]
+          },
+          {
+            id: 'block2',
+            themeClass: 'b2',
+            badge: '🟩 БЛОК 2 (ЗЕЛЕНИЙ)',
+            tabLabel: '🟩 Рекрутинг',
+            title: 'Рекрутингові центри Києва та області',
+            subtitle: 'Від найшвидшого доїзду від/до м. Оболонь → Лівий берег в кінці',
+            items: [
+              {
+                id: 'b2_1',
+                title: '1-й центр рекрутингу Сухопутних військ',
+                address: 'м. Київ, вул. Ольжича, 10-А (Дорогожичі)',
+                travel: '~12–18 хв машиною по просп. Бандери → Теліги, без мостів [орієнтовно]',
+                phones: [
+                  { display: '0 800 503 696', tel: '0800503696' },
+                  { display: '097 902 30 89', tel: '+380979023089' }
+                ]
+              },
+              {
+                id: 'b2_2',
+                title: '4-й центр рекрутингу Сил ТрО ЗСУ',
+                address: 'м. Київ, вул. Хрещатик, 50-Б (Центр)',
+                travel: '~18–22 хв на метро без заторів або ~25–35 хв машиною [орієнтовно]',
+                phones: [
+                  { display: '(044) 235-07-00', tel: '+380442350700' },
+                  { display: '0 800 505 163', tel: '0800505163' }
+                ]
+              },
+              {
+                id: 'b2_3',
+                title: 'Drone Force (центр рекрутингу БпЛА)',
+                address: 'м. Київ, вул. Прорізна, 19 (Центр)',
+                travel: '~18–22 хв на метро або ~25–35 хв машиною [орієнтовно]',
+                phones: [{ display: '(044) 284-08-75', tel: '+380442840875' }]
+              },
+              {
+                id: 'b2_4',
+                title: 'Центр рекрутингу МОУ (Солом’янський ЦНАП)',
+                address: 'м. Київ, просп. Повітряних Сил, 41 (Солом’янка)',
+                travel: '~25–45 хв машиною через Теліги → Чоколівський бульвар [орієнтовно]',
+                phones: [{ display: '067 135 17 36', tel: '+380671351736' }]
+              },
+              {
+                id: 'b2_5',
+                title: 'Центр рекрутингу у м. Буча (ЦНАП)',
+                address: 'м. Буча, вул. Енергетиків, 12',
+                travel: '~30–40 хв по Мінському проспекту → Гостомельському шосе без мостів [орієнтовно]',
+                phones: [{ display: '095 491 96 64', tel: '+380954919664' }]
+              },
+              {
+                id: 'b2_6',
+                title: 'Центр рекрутингу МОУ (Дарницький ЦНАП — Лівий берег)',
+                address: 'м. Київ, бульв. Котляревського, 1/1',
+                travel: '~45–75 хв у годину пік через Північний міст / мости центру [орієнтовно]',
+                phones: [{ display: '067 130 14 51', tel: '+380671301451' }]
+              },
+              {
+                id: 'b2_7',
+                title: 'Центр рекрутингу у м. Бровари (Лівий берег)',
+                address: 'м. Бровари, вул. Героїв України, 18',
+                travel: '~45–75 хв через Північний міст → Троєщину [орієнтовно]',
+                phones: [{ display: '098 108 49 06', tel: '+380981084906' }]
+              },
+              {
+                id: 'b2_8',
+                title: 'Центр рекрутингу у м. Бориспіль (Лівий берег)',
+                address: 'м. Бориспіль, вул. Київський Шлях, 72',
+                travel: '~60–90 хв через мости в годину пік [орієнтовно]',
+                phones: [{ display: '066 706 50 79', tel: '+380667065079' }]
+              },
+              {
+                id: 'b2_9',
+                title: 'Центр рекрутингу у м. Біла Церква (ЦНАП)',
+                address: 'м. Біла Церква, ЦНАП',
+                travel: '~80–110 хв (через увесь Київ і Одеську трасу) [орієнтовно]',
+                phones: [
+                  { display: '(04563) 5-13-75', tel: '+380456351375' },
+                  { display: '050 425 37 11', tel: '+380504253711' }
+                ]
+              },
+              {
+                id: 'b2_general',
+                title: 'Загальні телефонні лінії (без виїзду)',
+                travel: 'Єдина гаряча лінія МОУ та 6-й центр рекрутингу Сил безпілотних систем',
+                phones: [
+                  { display: 'МОУ: 0 800 35 27 00', tel: '0800352700' },
+                  { display: 'СБС: 0 800 207 332', tel: '0800207332' }
+                ]
+              }
+            ]
+          },
+          {
+            id: 'block3',
+            themeClass: 'b3',
+            badge: '🟧 БЛОК 3 (ПОМАРАНЧЕВИЙ)',
+            tabLabel: '🟧 Адреси КПП',
+            title: 'Адреси КПП для особистого візиту',
+            subtitle: 'Від найшвидшого доїзду від/до м. Оболонь → далі',
+            items: [
+              {
+                id: 'b3_1',
+                title: 'Окрема президентська бригада ім. Б. Хмельницького (в/ч А0222)',
+                address: 'м. Київ, вул. Дегтярівська, 28-А (Лук’янівка / Шулявка)',
+                travel: '~15–25 хв машиною без мостів [орієнтовно]',
+                phones: [
+                  { display: '050 562 02 22', tel: '+380505620222' },
+                  { display: '073 173 02 22', tel: '+380731730222' }
+                ]
+              },
+              {
+                id: 'b3_2',
+                title: '101-ша окрема бригада охорони Генштабу ЗСУ (в/ч А0139)',
+                address: 'м. Київ, просп. Берестейський, 55/2 (Шулявка)',
+                travel: '~18–28 хв машиною без мостів [орієнтовно]',
+                phones: [
+                  { display: '096 009 01 39', tel: '+380960090139' },
+                  { display: '093 110 98 23', tel: '+380931109823' }
+                ]
+              },
+              {
+                id: 'b3_3',
+                title: 'ВІТІ ім. Героїв Крут',
+                address: 'м. Київ, вул. Князів Острозьких, 45/1 (Печерськ)',
+                travel: '~20–35 хв машиною по Набережному шосе або ~25–30 хв метро [орієнтовно]',
+                phones: []
+              },
+              {
+                id: 'b3_4',
+                title: 'НВМКЦ «Головний військовий клінічний госпіталь»',
+                address: 'м. Київ, вул. Госпітальна, 18 (Печерськ)',
+                travel: '~22–35 хв машиною або ~25 хв метро [орієнтовно]',
+                phones: []
+              },
+              {
+                id: 'b3_5',
+                title: 'Київський військовий ліцей ім. Івана Богуна',
+                address: 'м. Київ, бульв. Лесі Українки, 25 (Печерськ)',
+                travel: '~22–35 хв машиною або ~25–30 хв метро [орієнтовно]',
+                phones: []
+              },
+              {
+                id: 'b3_6',
+                title: 'Національний університет оборони України (НУОУ)',
+                address: 'м. Київ, просп. Повітряних Сил, 28 (Солом’янка)',
+                travel: '~25–45 хв машиною через Теліги → Чоколівський бульвар [орієнтовно]',
+                phones: []
+              },
+              {
+                id: 'b3_7',
+                title: 'Військовий інститут КНУ ім. Тараса Шевченка (ВІКНУ)',
+                address: 'м. Київ, вул. Юлії Здановської, 81 (Голосієво)',
+                travel: '~30–35 хв без заторів на метро (пряма синя гілка) [орієнтовно]',
+                phones: []
+              },
+              {
+                id: 'b3_8',
+                title: '40-ва бригада тактичної авіації «Привид Києва» (в/ч А1789)',
+                address: 'м. Васильків, Київська область',
+                travel: '~50–75 хв машиною через увесь Київ на південь [орієнтовно]',
+                note: 'Уточнити конкретне КПП по телефону перед виїздом.',
+                phones: [{ display: '073 114 59 78 (рекрутер)', tel: '+380731145978' }]
+              },
+              {
+                id: 'b3_9',
+                title: '635-й окремий зенітний кулеметний батальйон (в/ч А4959)',
+                address: 'м. Київ / Київська область (адресу КПП уточнювати через 1-й центр СВ)',
+                travel: 'Сухопутні війська (ОК «Північ»), прикриває Київщину [орієнтовно]',
+                links: [{ label: 'Довідка про 635 ОЗКБ (MilitaryLand)', url: 'https://militaryland.net/ukraine/armed-forces/635th-anti-aircraft-machine-gun-battalion/' }],
+                phones: [
+                  { display: '0 800 503 696 (1-й центр СВ)', tel: '0800503696' },
+                  { display: '097 902 30 89 (1-й центр СВ)', tel: '+380979023089' }
+                ]
+              }
+            ]
+          },
+          {
+            id: 'block4',
+            themeClass: 'b4',
+            badge: '🟪 БЛОК 4 (ФІОЛЕТОВИЙ)',
+            tabLabel: '🟪 Пуща-Водиця',
+            title: 'Окремий блок — Пуща-Водиця (від м. Оболонь)',
+            subtitle: 'Найближчий заміський напрямок (~20–30 хв без мостів і без центру)',
+            items: [
+              {
+                id: 'b4_1',
+                title: 'Госпіталь / Центр медичної реабілітації та санаторного лікування МОУ «Пуща-Водиця»',
+                address: 'м. Київ, вул. Квітки Цісик, 60',
+                travel: '~20–30 хв машиною від м. Оболонь без мостів [Припущення / орієнтовно]',
+                phones: []
+              },
+              {
+                id: 'b4_2',
+                title: 'Медичний реабілітаційний центр МВС/НГУ «Пуща-Водиця»',
+                address: 'м. Київ, вул. Федора Максименка, 5',
+                travel: '~20–30 хв машиною від м. Оболонь без мостів [Припущення / орієнтовно]',
+                phones: []
+              }
+            ]
+          }
+        ]
+      };
+    }
+
+    const PROJECT_PRESETS = [
+      {
+        id: 'service',
+        title: '🎖 Служба / Підрозділ',
+        desc: 'Підрозділи, склади, медики, волонтери',
+        blocks: [
+          { tab: '🟦 Підрозділи', title: 'Командування та підрозділи', sub: 'Основні службові контакти' },
+          { tab: '🟩 Тилове/Склади', title: 'Тилове забезпечення та склади', sub: 'Майно, форма, техніка' },
+          { tab: '🟧 Медики/ВЛК', title: 'Медпункт, госпіталі, ВЛК', sub: 'Лікарі, довідки, напрямки' },
+          { tab: '🟪 Волонтери', title: 'Волонтери та допомога', sub: 'Корисні контакти та постачання' }
+        ],
+        checklist: ['Посвідчення / військовий квиток', 'Рапорти та копії документів']
+      },
+      {
+        id: 'auto',
+        title: '🚗 Авто / СТО / ТО',
+        desc: 'Майстри, запчастини, електрик, витрати',
+        blocks: [
+          { tab: '🟦 СТО/Майстри', title: 'Перевірені СТО та майстри', sub: 'Ходова, двигун, планове ТО' },
+          { tab: '🟩 Запчастини', title: 'Магазини запчастин та розборки', sub: 'Замовлення деталей та розхідників' },
+          { tab: '🟧 Електрик/Шини', title: 'Автоелектрик, шиномонтаж, мийка', sub: 'Супутні сервіси поблизу' },
+          { tab: '🟪 Історія ТО', title: 'Записи по пробігу та ремонтах', sub: 'Що і коли мінялося' }
+        ],
+        checklist: ['Замінити масло та фільтри', 'Перевірити тиск у шинах', 'Страховка (ОСЦПВ)']
+      },
+      {
+        id: 'docs',
+        title: '📄 Документи / Пільги',
+        desc: 'ЦНАП, лікарні, УБД, юристи',
+        blocks: [
+          { tab: '🟦 ЦНАП/Держ', title: 'ЦНАПи та державні установи', sub: 'Подача заяв, довідки' },
+          { tab: '🟩 Лікарні/ВЛК', title: 'Лікарні, комісії, реабілітація', sub: 'Адреси та реєстратури' },
+          { tab: '🟧 Юристи', title: 'Юристи та гарячі лінії', sub: 'Консультації по пільгах та виплатах' },
+          { tab: '🟪 Інше', title: 'Додаткові контакти та черги', sub: 'Резервні записи' }
+        ],
+        checklist: ['Паспорт + ІПН (оригінали і копії)', 'Посвідчення УБД / довідка', 'Витяги та реквізити банку']
+      },
+      {
+        id: 'free',
+        title: '📝 Вільний блокнот',
+        desc: '4 чистих кольорових блоки під будь-що',
+        blocks: [
+          { tab: '🟦 Важливе', title: 'Головні записи (Синій)', sub: 'Першочергові контакти і задачі' },
+          { tab: '🟩 В роботі', title: 'Поточні справи (Зелений)', sub: 'Активні пункти' },
+          { tab: '🟧 Адреси', title: 'Місця та адреси (Помаранчевий)', sub: 'Точки на карті' },
+          { tab: '🟪 Ідеї/Інше', title: 'Резерв та нотатки (Фіолетовий)', sub: 'Усе інше' }
+        ],
+        checklist: ['Перший пункт чекліста']
+      }
+    ];
+
+    /* =========================================================================
+       2. СТАН ДОДАТКА ТА МІГРАЦІЯ СТАРИХ ДАНИХ
+       ========================================================================= */
+    const STORAGE_KEY_V3 = 'multiblocknot_v3_state';
+    const STORAGE_KEY_V2 = 'obolon_transfer_state_v2';
+    const STORAGE_KEY_V1 = 'obolon_transfer_checked_v1';
+    const STORAGE_KEY_PHONE = 'obolon_transfer_phone_v1';
+
+    let store = {
+      activeProjectId: 'proj_transfer_a0799',
+      projects: [],
+      statuses: {},
+      notes: {},
+      phone: ''
+    };
+
+    let activeBlock = 'all';
+    let statusFilter = 'all';
+    let searchQuery = '';
+    let openNoteId = null;
+    let confirmDeleteItemId = null;
+    let confirmDeleteProjId = null;
+    let selectedPresetId = 'service';
+    let toastTimer = null;
+
+    function loadStore() {
+      try {
+        const rawV3 = localStorage.getItem(STORAGE_KEY_V3);
+        if (rawV3) {
+          const parsed = JSON.parse(rawV3);
+          if (parsed && Array.isArray(parsed.projects) && parsed.projects.length > 0) {
+            store = {
+              activeProjectId: parsed.activeProjectId || parsed.projects[0].id,
+              projects: parsed.projects,
+              statuses: parsed.statuses || {},
+              notes: parsed.notes || {},
+              phone: parsed.phone || ''
+            };
+            return;
+          }
+        }
+
+        const transferProj = createDefaultTransferProject();
+        store.projects = [transferProj];
+        store.activeProjectId = transferProj.id;
+        store.phone = localStorage.getItem(STORAGE_KEY_PHONE) || '';
+
+        const rawV2 = localStorage.getItem(STORAGE_KEY_V2);
+        if (rawV2) {
+          const v2 = JSON.parse(rawV2);
+          if (v2) {
+            store.statuses = v2.statuses || {};
+            store.notes = v2.notes || {};
+            if (Array.isArray(v2.customItems)) {
+              v2.customItems.forEach((ci) => {
+                const blk = transferProj.blocks.find((b) => b.id === ci.blockId) || transferProj.blocks[0];
+                blk.items.unshift({
+                  id: ci.id,
+                  title: ci.title,
+                  address: ci.address || '',
+                  travel: ci.travel || '',
+                  phones: ci.phones || [],
+                  links: ci.links || []
+                });
+              });
+            }
+            if (v2.docsChecked) {
+              transferProj.checklist.forEach((c) => {
+                if (v2.docsChecked[c.id]) c.checked = true;
+              });
+            }
+          }
+        } else {
+          const rawV1 = localStorage.getItem(STORAGE_KEY_V1);
+          if (rawV1) {
+            const v1 = JSON.parse(rawV1) || {};
+            Object.keys(v1).forEach((k) => {
+              if (v1[k]) store.statuses[k] = 'done';
+            });
+          }
+        }
+        saveStore();
+      } catch (e) {
+        store.projects = [createDefaultTransferProject()];
+        store.activeProjectId = store.projects[0].id;
+      }
+    }
+
+    function saveStore() {
+      try {
+        localStorage.setItem(STORAGE_KEY_V3, JSON.stringify(store));
+      } catch (e) {}
+    }
+
+    function getActiveProject() {
+      let proj = store.projects.find((p) => p.id === store.activeProjectId);
+      if (!proj) {
+        proj = store.projects[0];
+        store.activeProjectId = proj.id;
+      }
+      return proj;
+    }
+
+    /* =========================================================================
+       3. УТИЛІТИ, ІКОНКА IPHONE, СКАЧУВАННЯ INDEX.HTML ТА SERVICE WORKER
+       ========================================================================= */
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast-notification');
+      toast.textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.add('hidden'), 2800);
+    }
+
+    function copyTextToClipboard(text, messageLabel) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.top = '-9999px';
+        ta.setAttribute('readonly', '');
+        document.body.appendChild(ta);
+        ta.select();
+        ta.setSelectionRange(0, 99999);
+        const ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        if (ok) showToast(messageLabel || '✓ Скопійовано!');
+        else if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => showToast(messageLabel || '✓ Скопійовано!'));
+        } else {
+          showToast('Виділи текст і скопіюй вручну');
+        }
+      } catch (e) {
+        showToast('Виділи текст і скопіюй вручну');
+      }
+    }
+
+    function setupIconsAndManifest() {
+      try {
+        const canvas = document.createElement('canvas');
+        canvas.width = 180;
+        canvas.height = 180;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#0F172A';
+        ctx.fillRect(0, 0, 180, 180);
+
+        ctx.fillStyle = '#1E40AF';
+        ctx.strokeStyle = '#FBBF24';
+        ctx.lineWidth = 8;
+        ctx.beginPath();
+        ctx.roundRect(38, 30, 104, 120, 18);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = 10;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(62, 66); ctx.lineTo(118, 66);
+        ctx.moveTo(62, 92); ctx.lineTo(118, 92);
+        ctx.moveTo(62, 118); ctx.lineTo(96, 118);
+        ctx.stroke();
+
+        const iconPng = canvas.toDataURL('image/png');
+        const appleLink = document.getElementById('dynamic-apple-icon');
+        if (appleLink) appleLink.href = iconPng;
+
+        const manifestObj = {
+          name: 'Мультиблокнот — Офлайн-Органайзер',
+          short_name: 'Блокнот',
+          start_url: '.',
+          display: 'standalone',
+          background_color: '#F1F5F9',
+          theme_color: '#0F172A',
+          icons: [{ src: iconPng, sizes: '180x180', type: 'image/png' }]
+        };
+        const blob = new Blob([JSON.stringify(manifestObj)], { type: 'application/json' });
+        const mLink = document.getElementById('dynamic-manifest');
+        if (mLink) mLink.href = URL.createObjectURL(blob);
+      } catch (e) {}
+    }
+
+    function registerOfflineServiceWorker() {
+      const statusEl = document.getElementById('sw-status-text');
+      if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+        navigator.serviceWorker.register('./sw.js')
+          .then(() => {
+            if (statusEl) statusEl.textContent = '✅ Офлайн-кеш (sw.js) активний! Можна вмикати «Режим у літаку».';
+          })
+          .catch(() => {
+            if (statusEl) statusEl.textContent = 'ℹ️ Зараз sw.js ще не підключено (завантаж обидва файли на GitHub).';
+          });
+      } else {
+        if (statusEl) statusEl.textContent = 'ℹ️ Відкрито локально. Скачай обидва файли та завантаж на GitHub.';
+      }
+    }
+
+    function downloadIndexHtmlFile() {
+      try {
+        const styleEl = document.getElementById('app-main-style');
+        const scriptEl = document.getElementById('app-main-script');
+        const bodyClone = document.body.cloneNode(true);
+
+        // Прибираємо будь-які сторонні скрипти або елементи вікна попереднього перегляду
+        bodyClone.querySelectorAll('script, style, iframe').forEach((el) => el.remove());
+        bodyClone.querySelectorAll('.modal-backdrop').forEach((el) => el.classList.add('hidden'));
+
+        const appCont = bodyClone.querySelector('#app-container');
+        if (appCont) appCont.innerHTML = '';
+        const tabsNav = bodyClone.querySelector('#tabs-nav');
+        if (tabsNav) tabsNav.innerHTML = '';
+        const projSel = bodyClone.querySelector('#project-selector');
+        if (projSel) projSel.innerHTML = '';
+        const toast = bodyClone.querySelector('#toast-notification');
+        if (toast) {
+          toast.classList.add('hidden');
+          toast.textContent = '';
+        }
+        const offBanner = bodyClone.querySelector('#offline-banner');
+        if (offBanner) offBanner.classList.add('hidden');
+
+        const favEl = document.getElementById('dynamic-favicon');
+        const faviconHref = favEl ? favEl.getAttribute('href') : '';
+
+        const htmlContent = [
+          '<!DOCTYPE html>',
+          '<html lang="uk">',
+          '<head>',
+          '  <meta charset="UTF-8" />',
+          '  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />',
+          '  <meta name="theme-color" content="#0F172A" />',
+          '  <meta name="mobile-web-app-capable" content="yes" />',
+          '  <meta name="apple-mobile-web-app-capable" content="yes" />',
+          '  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />',
+          '  <meta name="apple-mobile-web-app-title" content="Блокнот" />',
+          '  <title>Мультиблокнот — Офлайн-Органайзер</title>',
+          `  <link id="dynamic-favicon" rel="icon" type="image/svg+xml" href="${faviconHref}" />`,
+          '  <link id="dynamic-apple-icon" rel="apple-touch-icon" />',
+          '  <link id="dynamic-manifest" rel="manifest" />',
+          '  <style id="app-main-style">',
+          styleEl ? styleEl.textContent : '',
+          '  </style>',
+          '</head>',
+          '<body>',
+          bodyClone.innerHTML,
+          '  <scr' + 'ipt id="app-main-script">',
+          scriptEl ? scriptEl.textContent : '',
+          '  </scr' + 'ipt>',
+          '</body>',
+          '</html>'
+        ].join('\n');
+
+        const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'index.html';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('✓ Чистий файл index.html скачано!');
+      } catch (e) {
+        showToast('Не вдалося скачати index.html');
+      }
+    }
+
+    function downloadServiceWorkerFile() {
+      const swCode = `const CACHE_NAME = 'multiblocknot-offline-v1';
+const ASSETS = ['./', './index.html'];
+
+self.addEventListener('install', (e) => {
+  e.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(ASSETS)));
+  self.skipWaiting();
+});
+
+self.addEventListener('activate', (e) => {
+  e.waitUntil(
+    caches.keys().then((keys) =>
+      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+    )
+  );
+  self.clients.claim();
+});
+
+self.addEventListener('fetch', (e) => {
+  e.respondWith(
+    caches.match(e.request).then((cached) => cached || fetch(e.request).catch(() => caches.match('./index.html')))
+  );
+});
+`;
+      try {
+        const blob = new Blob([swCode], { type: 'application/javascript' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'sw.js';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('✓ Файл sw.js скачано!');
+      } catch (e) {
+        showToast('Не вдалося скачати sw.js');
+      }
+    }
+
+    /* =========================================================================
+       4. КЕРУВАННЯ ПРОЄКТАМИ (БЛОКНОТАМИ)
+       ========================================================================= */
+    function switchProject(projId) {
+      store.activeProjectId = projId;
+      activeBlock = 'all';
+      statusFilter = 'all';
+      searchQuery = '';
+      openNoteId = null;
+      document.getElementById('search-input').value = '';
+      document.getElementById('clear-search-btn').classList.add('hidden');
+      saveStore();
+      renderApp();
+    }
+
+    function openProjectsModal() {
+      confirmDeleteProjId = null;
+      switchProjectsTab('list');
+      renderProjectsModalList();
+      renderPresetsGrid();
+      document.getElementById('projects-modal').classList.remove('hidden');
+    }
+
+    function switchProjectsTab(tab) {
+      const isList = tab === 'list';
+      document.getElementById('ptab-list').classList.toggle('active', isList);
+      document.getElementById('ptab-new').classList.toggle('active', !isList);
+      document.getElementById('ppanel-list').classList.toggle('hidden', !isList);
+      document.getElementById('ppanel-new').classList.toggle('hidden', isList);
+    }
+
+    function renderPresetsGrid() {
+      const wrap = document.getElementById('preset-grid');
+      wrap.innerHTML = PROJECT_PRESETS.map((pr) => `
+        <button type="button" onclick="selectPreset('${pr.id}')" class="preset-btn ${selectedPresetId === pr.id ? 'selected' : ''}">
+          <div style="font-weight:800; font-size:0.9rem; color:#0F172A;">${escapeHtml(pr.title)}</div>
+          <div style="font-size:0.78rem; color:#475569; margin-top:0.15rem;">${escapeHtml(pr.desc)}</div>
+        </button>
+      `).join('');
+    }
+
+    function selectPreset(id) {
+      selectedPresetId = id;
+      renderPresetsGrid();
+    }
+
+    function renderProjectsModalList() {
+      const wrap = document.getElementById('projects-list-container');
+      const activeId = store.activeProjectId;
+
+      wrap.innerHTML = store.projects.map((p) => {
+        const count = p.blocks.reduce((acc, b) => acc + b.items.length, 0);
+        const isCurrent = p.id === activeId;
+        return `
+          <div class="project-list-card ${isCurrent ? 'is-current' : ''} ${p.archived ? 'is-archived' : ''}">
+            <div style="flex:1; min-width:0; cursor:pointer;" onclick="switchProject('${p.id}'); closeModal('projects-modal');">
+              <div style="font-weight:800; font-size:0.95rem; color:#0F172A;">
+                ${p.archived ? '📦 ' : ''}${escapeHtml(p.name)}
+              </div>
+              <div style="font-size:0.78rem; color:#475569; font-weight:600;">
+                Записів: ${count}${isCurrent ? ' • Активний' : ''}${p.archived ? ' • В архіві' : ''}
+              </div>
+            </div>
+            <div style="display:flex; gap:0.3rem; flex-shrink:0;">
+              <button type="button" onclick="toggleArchiveProject('${p.id}')" class="btn-mini" title="${p.archived ? 'Повернути з архіву' : 'В архів'}">
+                ${p.archived ? '↩️' : '📦'}
+              </button>
+              ${
+                store.projects.length > 1
+                  ? `<button type="button" onclick="deleteProject('${p.id}')" class="btn-mini btn-mini-delete">
+                      ${confirmDeleteProjId === p.id ? 'Точно?' : '🗑'}
+                    </button>`
+                  : ''
+              }
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function handleCreateProject(e) {
+      e.preventDefault();
+      const name = document.getElementById('new-proj-name').value.trim();
+      if (!name) return;
+
+      const preset = PROJECT_PRESETS.find((pr) => pr.id === selectedPresetId) || PROJECT_PRESETS[3];
+      const pid = 'proj_' + Date.now();
+      const themes = ['b1', 'b2', 'b3', 'b4'];
+      const badges = ['🟦 БЛОК 1', '🟩 БЛОК 2', '🟧 БЛОК 3', '🟪 БЛОК 4'];
+
+      const newProj = {
+        id: pid,
+        name,
+        archived: false,
+        template: '',
+        checklist: preset.checklist.map((lbl, idx) => ({
+          id: 'chk_' + Date.now() + '_' + idx,
+          label: lbl,
+          checked: false
+        })),
+        blocks: preset.blocks.map((b, idx) => ({
+          id: 'block' + (idx + 1),
+          themeClass: themes[idx],
+          badge: badges[idx],
+          tabLabel: b.tab,
+          title: b.title,
+          subtitle: b.sub,
+          items: []
+        }))
+      };
+
+      store.projects.push(newProj);
+      document.getElementById('new-proj-name').value = '';
+      switchProject(pid);
+      closeModal('projects-modal');
+      showToast('✓ Новий блокнот створено!');
+    }
+
+    function toggleArchiveProject(projId) {
+      const p = store.projects.find((x) => x.id === projId);
+      if (!p) return;
+      p.archived = !p.archived;
+      saveStore();
+      renderProjectsModalList();
+      renderProjectSelector();
+      showToast(p.archived ? '📦 Проєкт перенесено в архів' : '↩️ Проєкт повернуто з архіву');
+    }
+
+    function deleteProject(projId) {
+      if (store.projects.length <= 1) return;
+      if (confirmDeleteProjId !== projId) {
+        confirmDeleteProjId = projId;
+        renderProjectsModalList();
+        showToast('Натисни «Точно?» ще раз, щоб видалити блокнот');
+        return;
+      }
+      store.projects = store.projects.filter((x) => x.id !== projId);
+      if (store.activeProjectId === projId) {
+        store.activeProjectId = store.projects[0].id;
+      }
+      confirmDeleteProjId = null;
+      saveStore();
+      renderProjectsModalList();
+      renderApp();
+      showToast('Блокнот видалено');
+    }
+
+    /* =========================================================================
+       5. ДОДАВАННЯ / РЕДАГУВАННЯ КАРТОК ТА БЛОКІВ
+       ========================================================================= */
+    function openItemModal(itemId, defaultBlockId) {
+      const proj = getActiveProject();
+      const select = document.getElementById('item-block');
+      select.innerHTML = proj.blocks.map((b) => `<option value="${b.id}">${escapeHtml(b.tabLabel)} — ${escapeHtml(b.title)}</option>`).join('');
+
+      document.getElementById('edit-item-id').value = itemId || '';
+
+      if (itemId) {
+        let foundItem = null;
+        let foundBlockId = proj.blocks[0].id;
+        proj.blocks.forEach((b) => {
+          const it = b.items.find((i) => i.id === itemId);
+          if (it) {
+            foundItem = it;
+            foundBlockId = b.id;
+          }
+        });
+        if (!foundItem) return;
+
+        document.getElementById('item-modal-title').textContent = '✏️ Редагувати запис';
+        select.value = foundBlockId;
+        document.getElementById('item-title').value = foundItem.title || '';
+        document.getElementById('item-phones').value = (foundItem.phones || []).map((p) => p.display).join(', ');
+        document.getElementById('item-address').value = foundItem.address || '';
+        document.getElementById('item-travel').value = foundItem.travel || '';
+        const firstLink = (foundItem.links && foundItem.links[0]) || null;
+        document.getElementById('item-link-url').value = firstLink ? firstLink.url : '';
+        document.getElementById('item-link-label').value = firstLink ? firstLink.label : '';
+        document.getElementById('item-note').value = store.notes[itemId] || '';
+      } else {
+        document.getElementById('item-modal-title').textContent = '➕ Новий запис';
+        select.value = defaultBlockId || (activeBlock !== 'all' ? activeBlock : proj.blocks[0].id);
+        document.getElementById('item-title').value = '';
+        document.getElementById('item-phones').value = '';
+        document.getElementById('item-address').value = '';
+        document.getElementById('item-travel').value = '';
+        document.getElementById('item-link-url').value = '';
+        document.getElementById('item-link-label').value = '';
+        document.getElementById('item-note').value = '';
+      }
+
+      document.getElementById('item-modal').classList.remove('hidden');
+    }
+
+    function handleSaveItem(e) {
+      e.preventDefault();
+      const proj = getActiveProject();
+      const editId = document.getElementById('edit-item-id').value;
+      const targetBlockId = document.getElementById('item-block').value;
+      const title = document.getElementById('item-title').value.trim();
+      if (!title) return;
+
+      const phonesRaw = document.getElementById('item-phones').value.trim();
+      const phones = phonesRaw
+        ? phonesRaw.split(',').map((s) => s.trim()).filter(Boolean).map((p) => ({
+            display: p,
+            tel: p.replace(/[^\d+]/g, '')
+          }))
+        : [];
+
+      const address = document.getElementById('item-address').value.trim();
+      const travel = document.getElementById('item-travel').value.trim();
+      const linkUrl = document.getElementById('item-link-url').value.trim();
+      const linkLabel = document.getElementById('item-link-label').value.trim() || 'Відкрити посилання';
+      const note = document.getElementById('item-note').value.trim();
+
+      if (editId) {
+        let existing = null;
+        let oldBlock = null;
+        proj.blocks.forEach((b) => {
+          const idx = b.items.findIndex((i) => i.id === editId);
+          if (idx !== -1) {
+            existing = b.items[idx];
+            oldBlock = b;
+          }
+        });
+        if (existing) {
+          existing.title = title;
+          existing.phones = phones;
+          existing.address = address;
+          existing.travel = travel;
+          if (linkUrl) {
+            if (existing.links && existing.links.length > 0) {
+              existing.links[0] = { label: linkLabel, url: linkUrl };
+            } else {
+              existing.links = [{ label: linkLabel, url: linkUrl }];
+            }
+          } else if (existing.links && existing.links.length <= 1) {
+            existing.links = [];
+          }
+
+          if (oldBlock && oldBlock.id !== targetBlockId) {
+            oldBlock.items = oldBlock.items.filter((i) => i.id !== editId);
+            const newBlock = proj.blocks.find((b) => b.id === targetBlockId) || proj.blocks[0];
+            newBlock.items.unshift(existing);
+          }
+
+          if (note) store.notes[editId] = note;
+          else delete store.notes[editId];
+        }
+        showToast('✓ Запис оновлено');
+      } else {
+        const newId = 'item_' + Date.now();
+        const newItem = {
+          id: newId,
+          title,
+          phones,
+          address,
+          travel,
+          links: linkUrl ? [{ label: linkLabel, url: linkUrl }] : []
+        };
+        const targetBlock = proj.blocks.find((b) => b.id === targetBlockId) || proj.blocks[0];
+        targetBlock.items.unshift(newItem);
+        if (note) store.notes[newId] = note;
+        showToast('✓ Новий запис додано!');
+      }
+
+      saveStore();
+      closeModal('item-modal');
+      renderApp();
+    }
+
+    function deleteItem(itemId) {
+      if (confirmDeleteItemId !== itemId) {
+        confirmDeleteItemId = itemId;
+        renderApp();
+        showToast('Натисни «Підтвердити» ще раз для видалення');
+        return;
+      }
+      const proj = getActiveProject();
+      proj.blocks.forEach((b) => {
+        b.items = b.items.filter((i) => i.id !== itemId);
+      });
+      delete store.statuses[itemId];
+      delete store.notes[itemId];
+      confirmDeleteItemId = null;
+      saveStore();
+      renderApp();
+      showToast('Запис видалено');
+    }
+
+    function openBlockModal(blockId) {
+      const proj = getActiveProject();
+      const blk = proj.blocks.find((b) => b.id === blockId);
+      if (!blk) return;
+      document.getElementById('edit-block-id').value = blk.id;
+      document.getElementById('edit-block-tab').value = blk.tabLabel;
+      document.getElementById('edit-block-title').value = blk.title;
+      document.getElementById('edit-block-subtitle').value = blk.subtitle || '';
+      document.getElementById('block-modal').classList.remove('hidden');
+    }
+
+    function handleSaveBlockMeta(e) {
+      e.preventDefault();
+      const proj = getActiveProject();
+      const blkId = document.getElementById('edit-block-id').value;
+      const blk = proj.blocks.find((b) => b.id === blkId);
+      if (!blk) return;
+      blk.tabLabel = document.getElementById('edit-block-tab').value.trim() || blk.tabLabel;
+      blk.title = document.getElementById('edit-block-title').value.trim() || blk.title;
+      blk.subtitle = document.getElementById('edit-block-subtitle').value.trim();
+      saveStore();
+      closeModal('block-modal');
+      renderApp();
+      showToast('✓ Назву блоку оновлено');
+    }
+
+    /* =========================================================================
+       6. СТАТУСИ, НОТАТКИ, ПАМ'ЯТКА ТА БЕКАП
+       ========================================================================= */
+    function setStatus(itemId, newStatus) {
+      if (store.statuses[itemId] === newStatus) delete store.statuses[itemId];
+      else store.statuses[itemId] = newStatus;
+      saveStore();
+      renderApp();
+    }
+
+    function toggleNoteEditor(itemId) {
+      openNoteId = openNoteId === itemId ? null : itemId;
+      renderApp();
+      if (openNoteId) {
+        const el = document.getElementById('note-input-' + itemId);
+        if (el) el.focus();
+      }
+    }
+
+    function handleNoteChange(itemId, value) {
+      if (value.trim()) store.notes[itemId] = value;
+      else delete store.notes[itemId];
+      saveStore();
+    }
+
+    function closeNoteEditor() {
+      openNoteId = null;
+      renderApp();
+    }
+
+    function openHelperModal(tab) {
+      const proj = getActiveProject();
+      document.getElementById('project-template-textarea').value = proj.template || '';
+      document.getElementById('user-phone-input').value = store.phone || '';
+      renderChecklist();
+      switchHelperTab(tab || 'template');
+      document.getElementById('helper-modal').classList.remove('hidden');
+    }
+
+    function switchHelperTab(tab) {
+      const isTpl = tab === 'template';
+      document.getElementById('htab-template').classList.toggle('active', isTpl);
+      document.getElementById('htab-docs').classList.toggle('active', !isTpl);
+      document.getElementById('hpanel-template').classList.toggle('hidden', !isTpl);
+      document.getElementById('hpanel-docs').classList.toggle('hidden', isTpl);
+    }
+
+    function saveProjectTemplate(val) {
+      const proj = getActiveProject();
+      proj.template = val;
+      saveStore();
+    }
+
+    function saveUserPhone(val) {
+      store.phone = val;
+      saveStore();
+    }
+
+    function copyProjectTemplate() {
+      const proj = getActiveProject();
+      const base = (proj.template || '').trim();
+      if (!base) {
+        showToast('Спочатку введи текст у поле');
+        return;
+      }
+      const phone = (store.phone || '').trim();
+      const full = phone ? `${base}\nМій телефон: ${phone}` : base;
+      copyTextToClipboard(full, '✓ Текст скопійовано!');
+    }
+
+    function renderChecklist() {
+      const proj = getActiveProject();
+      const wrap = document.getElementById('docs-checklist');
+      if (!proj.checklist || proj.checklist.length === 0) {
+        wrap.innerHTML = '<p style="font-size:0.88rem; color:#64748B;">Чекліст порожній. Додай перший пункт нижче.</p>';
+        return;
+      }
+      wrap.innerHTML = proj.checklist.map((item) => `
+        <div class="checklist-item">
+          <label>
+            <input type="checkbox" ${item.checked ? 'checked' : ''} onchange="toggleCheckItem('${item.id}', this.checked)" />
+            <span style="${item.checked ? 'text-decoration:line-through; color:#64748B;' : ''}">${escapeHtml(item.label)}</span>
+          </label>
+          <button type="button" onclick="deleteCheckItem('${item.id}')" style="background:transparent; border:none; color:#94A3B8; font-weight:800; cursor:pointer; padding:0.2rem 0.4rem;">✕</button>
+        </div>
+      `).join('');
+    }
+
+    function toggleCheckItem(cid, checked) {
+      const proj = getActiveProject();
+      const it = proj.checklist.find((c) => c.id === cid);
+      if (it) it.checked = checked;
+      saveStore();
+      renderChecklist();
+    }
+
+    function handleAddChecklistItem(e) {
+      e.preventDefault();
+      const input = document.getElementById('new-check-input');
+      const val = input.value.trim();
+      if (!val) return;
+      const proj = getActiveProject();
+      proj.checklist.push({ id: 'chk_' + Date.now(), label: val, checked: false });
+      input.value = '';
+      saveStore();
+      renderChecklist();
+    }
+
+    function deleteCheckItem(cid) {
+      const proj = getActiveProject();
+      proj.checklist = proj.checklist.filter((c) => c.id !== cid);
+      saveStore();
+      renderChecklist();
+    }
+
+    function openSettingsModal(tab) {
+      document.getElementById('restore-input').value = '';
+      switchSettingsTab(tab || 'backup');
+      document.getElementById('settings-modal').classList.remove('hidden');
+    }
+
+    function switchSettingsTab(tab) {
+      const isBkp = tab === 'backup';
+      document.getElementById('stab-backup').classList.toggle('active', isBkp);
+      document.getElementById('stab-iphone').classList.toggle('active', !isBkp);
+      document.getElementById('spanel-backup').classList.toggle('hidden', !isBkp);
+      document.getElementById('spanel-iphone').classList.toggle('hidden', isBkp);
+    }
+
+    function getBackupPayload() {
+      return JSON.stringify({ version: 3, exportedAt: new Date().toISOString(), store });
+    }
+
+    function downloadBackupFile() {
+      try {
+        const blob = new Blob([getBackupPayload()], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'multiblocknot_backup.json';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('✓ Бекап усіх проєктів збережено');
+      } catch (e) {
+        showToast('Скористайся кнопкою «Скопіювати код»');
+      }
+    }
+
+    function copyBackupCode() {
+      copyTextToClipboard(getBackupPayload(), '✓ Код бекапу скопійовано!');
+    }
+
+    function applyBackupData(jsonStr) {
+      try {
+        const parsed = JSON.parse(jsonStr);
+        if (parsed && parsed.version === 3 && parsed.store && Array.isArray(parsed.store.projects)) {
+          store = parsed.store;
+        } else if (parsed && parsed.state) {
+          store.statuses = parsed.state.statuses || {};
+          store.notes = parsed.state.notes || {};
+        } else {
+          throw new Error('Invalid format');
+        }
+        saveStore();
+        renderApp();
+        closeModal('settings-modal');
+        showToast('✓ Усі дані відновлено!');
+      } catch (e) {
+        showToast('Помилка: некоректний файл бекапу');
+      }
+    }
+
+    function restoreFromText() {
+      const val = document.getElementById('restore-input').value.trim();
+      if (!val) {
+        showToast('Встав код бекапу у поле');
+        return;
+      }
+      applyBackupData(val);
+    }
+
+    function restoreFromFile(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => applyBackupData(reader.result);
+      reader.readAsText(file);
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    /* =========================================================================
+       7. ФІЛЬТРАЦІЯ ТА РЕНДЕРИНГ ІНТЕРФЕЙСУ
+       ========================================================================= */
+    function setBlockFilter(blockId) {
+      activeBlock = blockId;
+      renderApp();
+    }
+
+    function setStatusFilter(sFilter) {
+      statusFilter = sFilter;
+      document.querySelectorAll('.qfilter-btn').forEach((btn) => {
+        btn.classList.toggle('active', btn.getAttribute('data-sfilter') === sFilter);
+      });
+      renderApp();
+    }
+
+    function handleSearch(val) {
+      searchQuery = val.trim().toLowerCase();
+      document.getElementById('clear-search-btn').classList.toggle('hidden', searchQuery.length === 0);
+      renderApp();
+    }
+
+    function clearSearch() {
+      document.getElementById('search-input').value = '';
+      handleSearch('');
+    }
+
+    function resetAllFilters() {
+      activeBlock = 'all';
+      statusFilter = 'all';
+      clearSearch();
+      setStatusFilter('all');
+      renderApp();
+    }
+
+    function getStatusMeta(st) {
+      if (st === 'priority') return { pillClass: 'pill-priority', label: '⭐ Пріоритет', cardClass: 'status-priority', badgeClass: 'badge-priority', badgeChar: '★' };
+      if (st === 'waiting') return { pillClass: 'pill-waiting', label: '⏳ Чекаю відповіді', cardClass: 'status-waiting', badgeClass: 'badge-waiting', badgeChar: '⏳' };
+      if (st === 'done') return { pillClass: 'pill-done', label: '✓ Готово', cardClass: 'status-done', badgeClass: 'badge-done', badgeChar: '✓' };
+      if (st === 'rejected') return { pillClass: 'pill-rejected', label: '✕ Відмова', cardClass: 'status-rejected', badgeClass: 'badge-rejected', badgeChar: '✕' };
+      return null;
+    }
+
+    function matchesFilters(item, block) {
+      const st = store.statuses[item.id] || '';
+      const userNote = store.notes[item.id] || '';
+
+      if (statusFilter === 'todo' && st !== '') return false;
+      if (statusFilter === 'priority' && st !== 'priority') return false;
+      if (statusFilter === 'waiting' && st !== 'waiting') return false;
+      if (statusFilter === 'notes' && !userNote.trim()) return false;
+
+      if (!searchQuery) return true;
+      const haystack = [
+        block.title,
+        item.title,
+        item.address || '',
+        item.travel || '',
+        item.note || '',
+        userNote,
+        ...(item.phones || []).map((p) => p.display),
+        ...(item.links || []).map((l) => l.label)
+      ].join(' ').toLowerCase();
+      return haystack.includes(searchQuery);
+    }
+
+    function renderProjectSelector() {
+      const select = document.getElementById('project-selector');
+      const activeProjects = store.projects.filter((p) => !p.archived || p.id === store.activeProjectId);
+      const archivedProjects = store.projects.filter((p) => p.archived && p.id !== store.activeProjectId);
+
+      let options = activeProjects.map((p) =>
+        `<option value="${p.id}" ${p.id === store.activeProjectId ? 'selected' : ''}>${p.archived ? '📦 ' : '📓 '}${escapeHtml(p.name)}</option>`
+      ).join('');
+
+      if (archivedProjects.length > 0) {
+        options += `<optgroup label="Архів">` + archivedProjects.map((p) =>
+          `<option value="${p.id}">📦 ${escapeHtml(p.name)}</option>`
+        ).join('') + `</optgroup>`;
+      }
+      select.innerHTML = options;
+    }
+
+    function renderTabsNav(proj) {
+      const nav = document.getElementById('tabs-nav');
+      let html = `<button type="button" onclick="setBlockFilter('all')" class="filter-tab tab-all ${activeBlock === 'all' ? 'tab-active' : ''}">Усі (${proj.blocks.length})</button>`;
+      proj.blocks.forEach((b) => {
+        html += `<button type="button" onclick="setBlockFilter('${b.id}')" class="filter-tab tab-${b.themeClass} ${activeBlock === b.id ? 'tab-active' : ''}">${escapeHtml(b.tabLabel)}</button>`;
+      });
+      nav.innerHTML = html;
+    }
+
+    function renderApp() {
+      const proj = getActiveProject();
+      renderProjectSelector();
+      renderTabsNav(proj);
+
+      let total = 0, worked = 0, priority = 0, waiting = 0;
+      proj.blocks.forEach((b) => {
+        b.items.forEach((i) => {
+          total++;
+          const st = store.statuses[i.id];
+          if (st) worked++;
+          if (st === 'priority') priority++;
+          if (st === 'waiting') waiting++;
+        });
+      });
+      let pText = `Опрацьовано: ${worked} із ${total}`;
+      if (priority > 0) pText += ` • ⭐ ${priority}`;
+      if (waiting > 0) pText += ` • ⏳ ${waiting}`;
+      document.getElementById('progress-counter').textContent = pText;
+
+      const container = document.getElementById('app-container');
+      const emptyState = document.getElementById('empty-state');
+      let html = '';
+      let visibleCount = 0;
+
+      proj.blocks.forEach((block) => {
+        if (activeBlock !== 'all' && activeBlock !== block.id) return;
+
+        const filteredItems = block.items.filter((item) => matchesFilters(item, block));
+        const isUnfilteredEmptyBlock = !searchQuery && statusFilter === 'all' && block.items.length === 0;
+
+        if (filteredItems.length === 0 && !isUnfilteredEmptyBlock) return;
+        visibleCount += filteredItems.length;
+
+        const t = block.themeClass;
+        html += `
+          <section class="block-section theme-${t}-sec">
+            <div class="block-header theme-${t}-hdr">
+              <div style="flex:1; min-width:0;">
+                <div class="block-badge">${escapeHtml(block.badge)}</div>
+                <h2 class="block-title">${escapeHtml(block.title)}</h2>
+                ${block.subtitle ? `<p class="block-subtitle">${escapeHtml(block.subtitle)}</p>` : ''}
+              </div>
+              <button type="button" onclick="openBlockModal('${block.id}')" class="btn-block-edit" title="Перейменувати блок">✏️</button>
+            </div>
+            <div class="block-body">
+        `;
+
+        if (isUnfilteredEmptyBlock) {
+          html += `
+            <button type="button" onclick="openItemModal(null, '${block.id}')" class="btn-block-add-empty">
+              + Додати перший запис у цей блок
+            </button>
+          `;
+        }
+
+        filteredItems.forEach((item, idx) => {
+          const st = store.statuses[item.id] || '';
+          const meta = getStatusMeta(st);
+          const userNote = store.notes[item.id] || '';
+          const isNoteOpen = openNoteId === item.id;
+          const mapsUrl = item.address
+            ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(item.address)}`
+            : '';
+
+          html += `
+            <article class="item-card theme-${t}-crd ${meta ? meta.cardClass : ''}">
+              <div class="flex items-start gap-3">
+                <span class="num-badge theme-${t}-num ${meta ? meta.badgeClass : ''}">
+                  ${meta ? meta.badgeChar : (idx + 1)}
+                </span>
+                <div class="flex-1 min-w-0">
+                  <h3 class="item-title">${escapeHtml(item.title)}</h3>
+                  ${meta ? `<span class="status-pill ${meta.pillClass}">${meta.label}</span>` : ''}
+                </div>
+              </div>
+
+              ${item.address ? `<div class="address-box"><span>📍</span><span>${escapeHtml(item.address)}</span></div>` : ''}
+              ${item.travel ? `<div class="travel-box theme-${t}-tim">ℹ️ ${escapeHtml(item.travel)}</div>` : ''}
+              ${item.note ? `<p class="note-box">⚠️ ${escapeHtml(item.note)}</p>` : ''}
+
+              ${
+                isNoteOpen
+                  ? `<div class="user-note-wrap">
+                      <textarea
+                        id="note-input-${escapeHtml(item.id)}"
+                        class="user-note-textarea"
+                        placeholder="Запиши нотатку..."
+                        oninput="handleNoteChange('${escapeHtml(item.id)}', this.value)"
+                      >${escapeHtml(userNote)}</textarea>
+                      <button type="button" onclick="closeNoteEditor()" class="btn-mini" style="margin-top:0.35rem; background:#0F172A; color:#fff; width:100%;">
+                        ✓ Готово (збережено)
+                      </button>
+                    </div>`
+                  : userNote.trim()
+                  ? `<div class="user-note-wrap">
+                      <div class="user-note-preview" onclick="toggleNoteEditor('${escapeHtml(item.id)}')">📝 ${escapeHtml(userNote)}</div>
+                    </div>`
+                  : ''
+              }
+
+              <div class="actions-stack">
+                ${
+                  item.phones && item.phones.length > 0
+                    ? `<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        ${item.phones.map((p) => `
+                          <a href="tel:${escapeHtml(p.tel)}" class="action-btn btn-call">
+                            <span>📞 ${escapeHtml(p.display)}</span>
+                          </a>
+                        `).join('')}
+                      </div>`
+                    : ''
+                }
+
+                ${
+                  item.links && item.links.length > 0
+                    ? `<div class="grid grid-cols-1 gap-2">
+                        ${item.links.map((l) => `
+                          <a href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer" class="action-btn btn-link theme-${t}-btn">
+                            <span>${escapeHtml(l.label)}</span>
+                            <span>↗</span>
+                          </a>
+                        `).join('')}
+                      </div>`
+                    : ''
+                }
+
+                ${
+                  item.address
+                    ? `<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <a href="${escapeHtml(mapsUrl)}" target="_blank" rel="noopener noreferrer" class="action-btn btn-maps">
+                          <span>🗺 Google Maps</span>
+                        </a>
+                        <button type="button" data-copy="${escapeHtml(item.address)}" onclick="copyTextToClipboard(this.getAttribute('data-copy'), '✓ Адресу скопійовано!')" class="action-btn btn-copy">
+                          <span>📋 Копіювати адресу</span>
+                        </button>
+                      </div>`
+                    : ''
+                }
+              </div>
+
+              <div class="card-footer">
+                <div class="status-grid">
+                  <button type="button" onclick="setStatus('${escapeHtml(item.id)}', 'priority')" class="status-btn ${st === 'priority' ? 'act-priority' : ''}">⭐ Пріоритет</button>
+                  <button type="button" onclick="setStatus('${escapeHtml(item.id)}', 'waiting')" class="status-btn ${st === 'waiting' ? 'act-waiting' : ''}">⏳ Чекаю</button>
+                  <button type="button" onclick="setStatus('${escapeHtml(item.id)}', 'done')" class="status-btn ${st === 'done' ? 'act-done' : ''}">✓ Готово</button>
+                  <button type="button" onclick="setStatus('${escapeHtml(item.id)}', 'rejected')" class="status-btn ${st === 'rejected' ? 'act-rejected' : ''}">✕ Відмова</button>
+                </div>
+                <div class="footer-tools">
+                  <button type="button" onclick="toggleNoteEditor('${escapeHtml(item.id)}')" class="btn-mini btn-mini-note">
+                    ${isNoteOpen ? 'Сховати нотатку' : userNote.trim() ? '📝 Нотатка' : '📝 + Нотатка'}
+                  </button>
+                  <button type="button" onclick="openItemModal('${escapeHtml(item.id)}')" class="btn-mini" title="Редагувати запис">✏️</button>
+                  <button type="button" onclick="deleteItem('${escapeHtml(item.id)}')" class="btn-mini btn-mini-delete">
+                    ${confirmDeleteItemId === item.id ? 'Підтвердити' : '🗑'}
+                  </button>
+                </div>
+              </div>
+            </article>
+          `;
+        });
+
+        html += `</div></section>`;
+      });
+
+      container.innerHTML = html;
+      if (visibleCount === 0 && html === '') emptyState.classList.remove('hidden');
+      else emptyState.classList.add('hidden');
+    }
+
+    function updateOfflineBanner() {
+      document.getElementById('offline-banner').classList.toggle('hidden', navigator.onLine);
+    }
+
+    window.addEventListener('online', updateOfflineBanner);
+    window.addEventListener('offline', updateOfflineBanner);
+
+    function initApp() {
+      try {
+        setupIconsAndManifest();
+        loadStore();
+        updateOfflineBanner();
+        renderApp();
+        registerOfflineServiceWorker();
+      } catch (err) {
+        const container = document.getElementById('app-container');
+        if (container) {
+          container.innerHTML = '<div class="empty-card"><p style="font-weight:800;">Помилка запуску: ' + escapeHtml(err.message) + '</p></div>';
+        }
+      }
+    }
+
+    if (document.readyState === 'loading') {
+      window.addEventListener('DOMContentLoaded', initApp);
+    } else {
+      initApp();
+    }
+  
+  </script>
+</body>
+</html>
